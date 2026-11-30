@@ -8,11 +8,16 @@
   --color-mostarda: #E8A33A;
   --color-areia: #F2C98A;
   --color-creme: #F3EBC8;
-  --color-cartao: #FBF6E3; /* tom mais claro do creme, para cartões */
   --color-azeitona: #6B5A1E;
 
+  /* Tons neutros do redesign: fundo branco quente, linhas finas e texto secundário */
+  --color-papel: #FFFCF5;
+  --color-linho: #F4EEE1;
+  --color-linha: #E7DECB;
+  --color-cinza: #6A6157;
+
   --font-sans: "Plus Jakarta Sans", ui-sans-serif, system-ui, sans-serif;
-  --font-display: "Outfit", ui-sans-serif, system-ui, sans-serif;
+  --font-display: "Fraunces", ui-serif, Georgia, serif;
 }
 
 @layer base {
@@ -22,37 +27,27 @@
   }
 
   body {
-    background-color: var(--color-creme);
+    background-color: var(--color-papel);
     color: var(--color-preto);
     font-family: var(--font-sans);
     -webkit-font-smoothing: antialiased;
   }
 
-  h1, h2, h3, h4 {
+  h1, h2, h3 {
     font-family: var(--font-display);
+    font-weight: 400;
+    letter-spacing: -0.01em;
   }
 
   /* Foco visível para teclado: bordeaux em fundos claros, mostarda em fundos escuros */
   :focus-visible {
     outline: 3px solid var(--color-bordeaux);
-    outline-offset: 2px;
+    outline-offset: 3px;
     border-radius: 0.5rem;
   }
   .on-dark :focus-visible {
     outline-color: var(--color-mostarda);
   }
-}
-
-/* Faixa aos quadrados, como nas ementas em papel */
-.checkered {
-  background-image:
-    linear-gradient(45deg, var(--color-bordeaux) 25%, transparent 25%),
-    linear-gradient(-45deg, var(--color-bordeaux) 25%, transparent 25%),
-    linear-gradient(45deg, transparent 75%, var(--color-bordeaux) 75%),
-    linear-gradient(-45deg, transparent 75%, var(--color-bordeaux) 75%);
-  background-size: 12px 12px;
-  background-position: 0 0, 0 6px, 6px -6px, -6px 0;
-  background-color: var(--color-creme);
 }
 
 .scrollbar-none::-webkit-scrollbar { display: none; }
@@ -62,17 +57,16 @@
   from { opacity: 0; transform: translateY(6px); }
   to { opacity: 1; transform: none; }
 }
-.fade-in { animation: fade-in 0.25s ease-out both; }
+.fade-in { animation: fade-in 0.3s ease-out both; }
 
 /* Cartões a aparecer em cascata (um a um) */
-.stagger > * { animation: fade-in 0.35s ease-out both; }
-.stagger > *:nth-child(2) { animation-delay: 40ms; }
-.stagger > *:nth-child(3) { animation-delay: 80ms; }
-.stagger > *:nth-child(4) { animation-delay: 120ms; }
-.stagger > *:nth-child(5) { animation-delay: 160ms; }
-.stagger > *:nth-child(6) { animation-delay: 200ms; }
-.stagger > *:nth-child(7) { animation-delay: 240ms; }
-.stagger > *:nth-child(n+8) { animation-delay: 280ms; }
+.stagger > * { animation: fade-in 0.4s ease-out both; }
+.stagger > *:nth-child(2) { animation-delay: 50ms; }
+.stagger > *:nth-child(3) { animation-delay: 100ms; }
+.stagger > *:nth-child(4) { animation-delay: 150ms; }
+.stagger > *:nth-child(5) { animation-delay: 200ms; }
+.stagger > *:nth-child(6) { animation-delay: 250ms; }
+.stagger > *:nth-child(n+7) { animation-delay: 300ms; }
 
 /* Resposta ao toque: o botão encolhe ligeiramente quando se carrega */
 .press {
@@ -80,6 +74,10 @@
   -webkit-tap-highlight-color: transparent;
 }
 .press:active { transform: scale(0.97); }
+
+/* Fotos: zoom muito ligeiro ao passar o rato num cartão */
+.zoom-img img { transition: transform 0.6s cubic-bezier(.2,.7,.2,1); }
+.group:hover .zoom-img img { transform: scale(1.03); }
 
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after {

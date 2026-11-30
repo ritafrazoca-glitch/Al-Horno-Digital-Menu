@@ -1,10 +1,44 @@
-import {StrictMode} from 'react';
-import {createRoot} from 'react-dom/client';
-import App from './App.tsx';
+import { StrictMode } from 'react';
+import { createRoot, hydrateRoot } from 'react-dom/client';
+import App, { LANG_KEY } from './App.tsx';
+import { pathFor, parsePath, VIEWS, View } from './routes';
 import './index.css';
 
-createRoot(document.getElementById('root')!).render(
-  <StrictMode>
-    <App />
-  </StrictMode>,
-);
+const { lang, view } = parsePath(window.location.pathname);
+
+/** Links antigos (#empanadas, ?lang=en) e a preferência de idioma guardada levam à página certa. */
+function legacyRedirect(): string | null {
+  const hashView = ({ empanadas: 'empanadas', drinks: 'drinks', menus: 'menus' } as Record<string, View>)[
+    window.location.hash.slice(1)
+  ];
+  const langParam = new URLSearchParams(window.location.search).get('lang');
+  const wanted = langParam === 'pt' || langParam === 'en' || langParam === 'es' ? langParam : null;
+  if (hashView || wanted) return pathFor(hashView ?? view, wanted ?? lang);
+
+  if (window.location.pathname === '/' && !window.location.hash) {
+    try {
+      const saved = localStorage.getItem(LANG_KEY);
+      if ((saved === 'en' || saved === 'es') && document.referrer.indexOf(window.location.origin) !== 0) {
+        return pathFor('home', saved);
+      }
+    } catch {
+      /* ignorar */
+    }
+  }
+  return null;
+}
+
+const target = legacyRedirect();
+if (target && target !== window.location.pathname) {
+  window.location.replace(target);
+} else {
+  const root = document.getElementById('root')!;
+  const app = (
+    <StrictMode>
+      <App lang={lang} view={VIEWS.includes(view) ? view : 'home'} />
+    </StrictMode>
+  );
+  // Páginas geradas com HTML estático: o React "acorda" o HTML que já lá está.
+  if (root.firstElementChild) hydrateRoot(root, app);
+  else createRoot(root).render(app);
+}

@@ -10,6 +10,8 @@ export interface Empanada {
   vegetarian?: boolean;
   premium?: boolean;
   allergens: string[];
+  /** Nome da foto em public/img (ex.: 'sabor-T'). Sem foto, o site mostra um espaço neutro. */
+  photo?: string;
 }
 
 export interface Drink {
@@ -271,6 +273,21 @@ export const EMPANADAS: Empanada[] = [
   }
 ];
 
+export type FlavourGroup = 'carne' | 'peixe-veg' | 'premium-carne' | 'premium-veg';
+
+/** Secções da carta. O grupo é calculado a partir dos dados do sabor (premium, vegetariana, peixe). */
+export const FLAVOUR_GROUPS: { id: FlavourGroup; title: { [key in Language]: string } }[] = [
+  { id: 'carne', title: { pt: 'Carne', en: 'Meat', es: 'Carne' } },
+  { id: 'peixe-veg', title: { pt: 'Peixe e vegetarianas', en: 'Fish & vegetarian', es: 'Pescado y vegetarianas' } },
+  { id: 'premium-carne', title: { pt: 'Premium de carne', en: 'Premium meat', es: 'Premium de carne' } },
+  { id: 'premium-veg', title: { pt: 'Premium vegetarianas', en: 'Premium vegetarian', es: 'Premium vegetarianas' } },
+];
+
+export function groupOf(e: Empanada): FlavourGroup {
+  if (e.premium) return e.vegetarian ? 'premium-veg' : 'premium-carne';
+  return e.vegetarian || e.allergens.includes('P') ? 'peixe-veg' : 'carne';
+}
+
 export const EXTRAS: ExtraItem[] = [
   {
     id: 'chimi',
@@ -351,8 +368,28 @@ export const ALLERGENS: { code: string; name: { [key in Language]: string } }[] 
 
 type T = { [key in Language]: string };
 
-/** Informação oficial do Al'Horno — alterar aqui atualiza todo o site. */
+/**
+ * Informação oficial do Al'Horno, igual ao Google Business Profile.
+ * Alterar aqui atualiza o site, o JSON-LD, o llms.txt e o sitemap.
+ */
 export const CONTACT = {
+  name: "Al'Horno",
+  street: 'Av. do Atlântico S/N',
+  village: 'Aldeia da Praia',
+  postalCode: '2705-288',
+  town: 'Colares',
+  municipality: 'Sintra',
+  country: 'Portugal',
+  /** Morada completa numa linha, escrita sempre da mesma forma. */
+  address: 'Av. do Atlântico S/N, Aldeia da Praia, 2705-288 Colares (Sintra), Portugal',
+  /** TODO: coordenadas (latitude, longitude). Não foi possível tirá-las do link do Google Maps; sem elas, o JSON-LD não inclui `geo`. */
+  geo: null as null | { latitude: number; longitude: number },
+  opens: '12:30',
+  closes: '22:30',
+  /** Dias abertos (schema.org). Encerrado à quarta-feira. */
+  openDays: ['Monday', 'Tuesday', 'Thursday', 'Friday', 'Saturday', 'Sunday'],
+  priceRange: '5–10 €',
+  siteUrl: 'https://www.alhorno.pt',
   mapsUrl: 'https://share.google/9OhowbjjeGXKDgI0F',
   instagramHandle: '@al.horno_pt',
   instagramUrl: 'https://www.instagram.com/al.horno_pt/',
@@ -364,9 +401,18 @@ export const CONTACT = {
 
 export const UI_TEXT = {
   languageLabel: { pt: 'Idioma', en: 'Language', es: 'Idioma' } as T,
-  tagline: { pt: 'Empanadas artesanais', en: 'Handmade empanadas', es: 'Empanadas artesanales' } as T,
+  tagline: { pt: 'Empanadas argentinas', en: 'Argentinian empanadas', es: 'Empanadas argentinas' } as T,
   closed: {
     short: { pt: 'Encerra às quartas-feiras', en: 'Closed on Wednesdays', es: 'Cerrado los miércoles' } as T,
+  },
+  hours: {
+    title: { pt: 'Horário', en: 'Opening hours', es: 'Horario' } as T,
+    days: {
+      pt: 'Segunda, terça, quinta, sexta, sábado e domingo',
+      en: 'Monday, Tuesday, Thursday, Friday, Saturday and Sunday',
+      es: 'Lunes, martes, jueves, viernes, sábado y domingo',
+    } as T,
+    address: { pt: 'Morada', en: 'Address', es: 'Dirección' } as T,
   },
   nav: {
     home: { pt: 'Início', en: 'Home', es: 'Inicio' } as T,
@@ -379,6 +425,47 @@ export const UI_TEXT = {
     empanadas: { pt: 'Empanadas', en: 'Empanadas', es: 'Empanadas' } as T,
     drinks: { pt: 'Bebidas', en: 'Drinks', es: 'Bebidas' } as T,
     menus: { pt: 'Menus', en: 'Combos', es: 'Menús' } as T,
+    events: { pt: 'Eventos', en: 'Events', es: 'Eventos' } as T,
+  },
+  hero: {
+    title: {
+      pt: 'O teu espaço de Empanadas favorito.',
+      en: 'Your favourite Empanada spot.',
+      es: 'Tu lugar de Empanadas favorito.',
+    } as T,
+    /** Linha curta por baixo da frase principal. */
+    text: {
+      pt: 'Empanadas argentinas na Aldeia da Praia, Sintra.',
+      en: 'Argentinian empanadas in Aldeia da Praia, Sintra.',
+      es: 'Empanadas argentinas en Aldeia da Praia, Sintra.',
+    } as T,
+    seeFlavours: { pt: 'Ver sabores', en: 'See flavours', es: 'Ver sabores' } as T,
+    heroAlt: {
+      pt: "Tábua Al'Horno com quatro empanadas, chimichurri e lima",
+      en: "Al'Horno board with four empanadas, chimichurri and lime",
+      es: "Tabla Al'Horno con cuatro empanadas, chimichurri y lima",
+    } as T,
+  },
+  faqTitle: { pt: 'Perguntas frequentes', en: 'Frequently asked questions', es: 'Preguntas frecuentes' } as T,
+  menuEyebrow: { pt: 'O menu', en: 'The menu', es: 'El menú' } as T,
+  chimichurri: {
+    eyebrow: { pt: 'O par perfeito', en: 'The perfect match', es: 'La pareja perfecta' } as T,
+    note: {
+      pt: 'Peça à parte, para acompanhar qualquer empanada.',
+      en: 'Order it on the side, with any empanada.',
+      es: 'Pídala aparte, para acompañar cualquier empanada.',
+    } as T,
+    alt: {
+      pt: 'Empanada a ser molhada numa taça de chimichurri',
+      en: 'Empanada being dipped in a bowl of chimichurri',
+      es: 'Empanada mojándose en un cuenco de chimichurri',
+    } as T,
+  },
+  photoAlt: {
+    empanadas: { pt: 'Empanada aberta com recheio de carne', en: 'Empanada cut open with meat filling', es: 'Empanada abierta con relleno de carne' } as T,
+    menus: { pt: 'Empanadas numa caixa de take-away com chimichurri', en: 'Empanadas in a takeaway box with chimichurri', es: 'Empanadas en una caja para llevar con chimichurri' } as T,
+    drinks: { pt: 'Copo de vinho tinto e empanadas numa mesa ao ar livre', en: 'Glass of red wine and empanadas on an outdoor table', es: 'Copa de vino tinto y empanadas en una mesa al aire libre' } as T,
+    events: { pt: 'Grupo à mesa a partilhar empanadas', en: 'Group at the table sharing empanadas', es: 'Grupo en la mesa compartiendo empanadas' } as T,
   },
   home: {
     empanadasDesc: (classic: number, premium: number): T => ({
@@ -401,6 +488,7 @@ export const UI_TEXT = {
   },
   ubereats: {
     title: { pt: 'Encomendar no Uber Eats', en: 'Order on Uber Eats', es: 'Pedir en Uber Eats' } as T,
+    store: { pt: 'Loja "Al Horno"', en: 'Store "Al Horno"', es: 'Tienda "Al Horno"' } as T,
     subtitle: {
       pt: `Procure a loja "Al Horno" — entrega em casa`,
       en: `Look for the "Al Horno" store — home delivery`,
@@ -408,6 +496,7 @@ export const UI_TEXT = {
     } as T,
   },
   events: {
+    eyebrow: { pt: 'Festas, empresas e celebrações', en: 'Parties, companies and celebrations', es: 'Fiestas, empresas y celebraciones' } as T,
     title: { pt: 'Encomendas para eventos', en: 'Event orders', es: 'Pedidos para eventos' } as T,
     text: {
       pt: 'Festas, aniversários, empresas ou casamentos: preparamos fornadas à medida. Diga-nos a data, o número de pessoas e o local, e enviamos um orçamento sem compromisso.',
@@ -463,9 +552,9 @@ export const UI_TEXT = {
   },
   extrasTitle: { pt: 'Molhos & Extras', en: 'Sauces & Extras', es: 'Salsas y Extras' } as T,
   prepNote: {
-    pt: 'Feitas à mão e cozidas diariamente',
-    en: 'Handmade and baked daily',
-    es: 'Hechas a mano y horneadas a diario',
+    pt: 'Clássicas e premium, de carne, peixe e vegetarianas.',
+    en: 'Classic and premium, with meat, fish and vegetarian options.',
+    es: 'Clásicas y premium, de carne, pescado y vegetarianas.',
   } as T,
   allergenWarning: {
     pt: 'Todos os produtos podem conter vestígios de glúten, leite, ovo, soja, frutos de casca rija e outros alergénios devido aos métodos de confeção e manipulação.',
@@ -485,6 +574,120 @@ export const UI_TEXT = {
     resetFilters: { pt: 'Mostrar todas', en: 'Show all', es: 'Mostrar todas' } as T,
   },
   footer: {
-    rights: { pt: 'Empanadas artesanais', en: 'Handmade empanadas', es: 'Empanadas artesanales' } as T,
+    contacts: { pt: 'Contactos', en: 'Contacts', es: 'Contactos' } as T,
+    order: { pt: 'Encomendar', en: 'Order', es: 'Pedir' } as T,
+    rights: { pt: 'Empanadas argentinas', en: 'Argentinian empanadas', es: 'Empanadas argentinas' } as T,
   },
 };
+
+
+/* ----------------------------------------------------------------------------
+ * Perguntas frequentes: aparecem na página inicial e no JSON-LD (FAQPage).
+ * As respostas usam só os dados oficiais acima.
+ * -------------------------------------------------------------------------- */
+const VEG = EMPANADAS.filter((e) => e.vegetarian);
+const list = (items: string[], and: string) =>
+  items.length > 1 ? `${items.slice(0, -1).join(', ')} ${and} ${items[items.length - 1]}` : items.join('');
+const vegNames = (l: Language) => list(VEG.map((e) => e.name[l]), l === 'en' ? 'and' : 'e');
+const CLASSIC_N = EMPANADAS.filter((e) => !e.premium).length;
+const PREMIUM_N = EMPANADAS.length - CLASSIC_N;
+
+export const FAQ: { q: { [key in Language]: string }; a: { [key in Language]: string } }[] = [
+  {
+    q: {
+      pt: "Onde fica o Al'Horno?",
+      en: "Where is Al'Horno?",
+      es: "¿Dónde está Al'Horno?",
+    },
+    a: {
+      pt: `O Al'Horno fica na ${CONTACT.address}.`,
+      en: `Al'Horno is at ${CONTACT.address}.`,
+      es: `Al'Horno está en ${CONTACT.address}.`,
+    },
+  },
+  {
+    q: {
+      pt: "Qual é o horário do Al'Horno? Em que dia está fechado?",
+      en: "What are Al'Horno's opening hours? Which day is it closed?",
+      es: "¿Cuál es el horario de Al'Horno? ¿Qué día cierra?",
+    },
+    a: {
+      pt: `Abrimos à segunda, terça, quinta, sexta, sábado e domingo, das ${CONTACT.opens} às ${CONTACT.closes}. Estamos encerrados à quarta-feira.`,
+      en: `We are open Monday, Tuesday, Thursday, Friday, Saturday and Sunday, from ${CONTACT.opens} to ${CONTACT.closes}. We are closed on Wednesdays.`,
+      es: `Abrimos lunes, martes, jueves, viernes, sábado y domingo, de ${CONTACT.opens} a ${CONTACT.closes}. Cerramos los miércoles.`,
+    },
+  },
+  {
+    q: {
+      pt: "Que empanadas há no Al'Horno?",
+      en: "What empanadas does Al'Horno have?",
+      es: "¿Qué empanadas hay en Al'Horno?",
+    },
+    a: {
+      pt: `Temos ${EMPANADAS.length} sabores de empanadas argentinas: ${CLASSIC_N} clássicos e ${PREMIUM_N} premium, com opções de carne, peixe e vegetarianas. Também há menus de 3, 6 e 12 empanadas com bebidas.`,
+      en: `We have ${EMPANADAS.length} flavours of Argentinian empanadas: ${CLASSIC_N} classic and ${PREMIUM_N} premium, with meat, fish and vegetarian options. There are also combos of 3, 6 and 12 empanadas with drinks.`,
+      es: `Tenemos ${EMPANADAS.length} sabores de empanadas argentinas: ${CLASSIC_N} clásicos y ${PREMIUM_N} premium, con opciones de carne, pescado y vegetarianas. También hay menús de 3, 6 y 12 empanadas con bebidas.`,
+    },
+  },
+  {
+    q: {
+      pt: 'Há empanadas vegetarianas?',
+      en: 'Are there vegetarian empanadas?',
+      es: '¿Hay empanadas vegetarianas?',
+    },
+    a: {
+      pt: `Sim, há ${VEG.length} sabores vegetarianos: ${vegNames('pt')}.`,
+      en: `Yes, there are ${VEG.length} vegetarian flavours: ${vegNames('en')}.`,
+      es: `Sí, hay ${VEG.length} sabores vegetarianos: ${vegNames('es')}.`,
+    },
+  },
+  {
+    q: {
+      pt: 'Fazem entregas ao domicílio?',
+      en: 'Do you deliver?',
+      es: '¿Hacen entregas a domicilio?',
+    },
+    a: {
+      pt: `Sim, pelo Uber Eats. Procure a loja "${CONTACT.uberEatsStore}".`,
+      en: `Yes, through Uber Eats. Look for the "${CONTACT.uberEatsStore}" store.`,
+      es: `Sí, por Uber Eats. Busque la tienda "${CONTACT.uberEatsStore}".`,
+    },
+  },
+  {
+    q: {
+      pt: 'Aceitam encomendas para festas, eventos e empresas? Como peço orçamento?',
+      en: 'Do you take orders for parties, events and companies? How do I request a quote?',
+      es: '¿Aceptan pedidos para fiestas, eventos y empresas? ¿Cómo pido presupuesto?',
+    },
+    a: {
+      pt: `Sim. Envie um e-mail para ${CONTACT.email} com a data, o número de pessoas e o local, e enviamos um orçamento sem compromisso.`,
+      en: `Yes. Send an email to ${CONTACT.email} with the date, number of guests and location, and we will send you a no-obligation quote.`,
+      es: `Sí. Envíe un email a ${CONTACT.email} con la fecha, el número de personas y el lugar, y le enviaremos un presupuesto sin compromiso.`,
+    },
+  },
+  {
+    q: {
+      pt: 'Há molho chimichurri para levar?',
+      en: 'Can I get chimichurri sauce to take away?',
+      es: '¿Hay salsa chimichurri para llevar?',
+    },
+    a: {
+      // TODO: confirmar com o Al'Horno se o chimichurri se vende para levar (por exemplo, em frasco).
+      pt: 'Sim, o nosso molho chimichurri, receita da casa, pode ser pedido à parte para acompanhar qualquer empanada.',
+      en: 'Yes, our house chimichurri sauce can be ordered on the side with any empanada.',
+      es: 'Sí, nuestra salsa chimichurri de la casa se puede pedir aparte para acompañar cualquier empanada.',
+    },
+  },
+  {
+    q: {
+      pt: 'Posso levar o meu cão?',
+      en: 'Can I bring my dog?',
+      es: '¿Puedo llevar a mi perro?',
+    },
+    a: {
+      pt: 'Sim, os cães são permitidos no interior.',
+      en: 'Yes, dogs are allowed inside.',
+      es: 'Sí, se admiten perros en el interior.',
+    },
+  },
+];

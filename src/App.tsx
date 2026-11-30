@@ -1,86 +1,63 @@
 import React, { useEffect, useMemo, useState } from 'react';
+import { ArrowLeft, ArrowRight, ArrowUpRight, Beer, Check, Copy, Flame, Home, Plus, Search, Utensils, X } from 'lucide-react';
 import {
-  ArrowLeft,
-  ArrowRight,
-  Beer,
-  Check,
-  Clock,
-  Copy,
-  ExternalLink,
-  Flame,
-  Home,
-  Info,
-  Instagram,
-  Leaf,
-  Mail,
-  MapPin,
-  PartyPopper,
-  Search,
-  ShoppingBag,
-  Utensils,
-  Wine,
-  X,
-} from 'lucide-react';
-import { ALLERGENS, CONTACT, DRINKS, EMPANADAS, EXTRAS, Language, MENUS, UI_TEXT } from './data';
+  ALLERGENS,
+  CONTACT,
+  DRINKS,
+  EMPANADAS,
+  EXTRAS,
+  Empanada,
+  FAQ,
+  FLAVOUR_GROUPS,
+  Language,
+  MENUS,
+  UI_TEXT,
+  groupOf,
+} from './data';
+import { EVENTS_ID, View, pathFor } from './routes';
 import { cn } from './lib/utils';
 
-type View = 'home' | 'empanadas' | 'drinks' | 'menus';
 type Filter = 'all' | 'classicas' | 'premium' | 'veg';
 
-const VIEWS: View[] = ['home', 'empanadas', 'drinks', 'menus'];
 const LANGS: { code: Language; label: string; name: string }[] = [
   { code: 'pt', label: 'PT', name: 'Português' },
   { code: 'en', label: 'EN', name: 'English' },
   { code: 'es', label: 'ES', name: 'Español' },
 ];
-const LANG_KEY = 'alhorno_lang';
+export const LANG_KEY = 'alhorno_lang';
 
 const CLASSIC_COUNT = EMPANADAS.filter((e) => !e.premium).length;
 const PREMIUM_COUNT = EMPANADAS.length - CLASSIC_COUNT;
 
-function readView(): View {
-  const hash = window.location.hash.replace('#', '') as View;
-  return VIEWS.includes(hash) ? hash : 'home';
-}
+/** Largura máxima e margens laterais comuns a todas as secções. */
+const WRAP = 'max-w-6xl mx-auto px-5 sm:px-8';
 
-function readLang(): Language {
-  const fromUrl = new URLSearchParams(window.location.search).get('lang');
-  if (fromUrl === 'pt' || fromUrl === 'en' || fromUrl === 'es') return fromUrl;
-  try {
-    const saved = localStorage.getItem(LANG_KEY);
-    if (saved === 'pt' || saved === 'en' || saved === 'es') return saved;
-  } catch {
-    /* localStorage indisponível */
-  }
-  return 'pt';
-}
+/** Fotos disponíveis em public/img (geradas por scripts/fotos.py). */
+const PHOTOS = {
+  hero: { widths: [640, 1024, 1600], ratio: [4, 3] },
+  sabores: { widths: [640, 1024], ratio: [4, 3] },
+  'sabores-retrato': { widths: [640, 1024], ratio: [4, 5] },
+  menus: { widths: [640, 1024], ratio: [4, 3] },
+  bebidas: { widths: [640, 1024], ratio: [4, 3] },
+  chimichurri: { widths: [640, 1024], ratio: [4, 5] },
+  eventos: { widths: [640, 1024, 1600], ratio: [4, 3] },
+  tabuleiro: { widths: [640, 1024, 1600], ratio: [16, 9] },
+  vapor: { widths: [640, 1024, 1600], ratio: [16, 9] },
+  ingredientes: { widths: [640, 1024, 1600], ratio: [16, 9] },
+} satisfies Record<string, { widths: number[]; ratio: [number, number] }>;
+type PhotoName = keyof typeof PHOTOS;
+
+/** Fotos largas entre os grupos da carta (uma por intervalo, nunca repetidas). */
+const INTERLUDES: { photo: PhotoName; alt: { [key in Language]: string } }[] = [
+  { photo: 'tabuleiro', alt: { pt: 'Tabuleiro com empanadas', en: 'Tray of empanadas', es: 'Bandeja con empanadas' } },
+  { photo: 'vapor', alt: { pt: 'Empanada aberta, ainda quente', en: 'Empanada cut open, still warm', es: 'Empanada abierta, todavía caliente' } },
+  { photo: 'ingredientes', alt: { pt: 'Empanada com especiarias e ervas', en: 'Empanada with spices and herbs', es: 'Empanada con especias y hierbas' } },
+];
 
 const normalize = (text: string) =>
   text.normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase();
 
-export default function App() {
-  const [lang, setLang] = useState<Language>(readLang);
-  const [view, setView] = useState<View>(readView);
-
-  // Navegação por #hash: o botão "voltar" do telemóvel funciona e cada secção tem link próprio.
-  useEffect(() => {
-    const onHash = () => {
-      setView(readView());
-      window.scrollTo(0, 0);
-    };
-    window.addEventListener('hashchange', onHash);
-    return () => window.removeEventListener('hashchange', onHash);
-  }, []);
-
-  useEffect(() => {
-    document.documentElement.lang = lang === 'pt' ? 'pt-PT' : lang;
-    try {
-      localStorage.setItem(LANG_KEY, lang);
-    } catch {
-      /* ignorar */
-    }
-  }, [lang]);
-
+export default function App({ lang, view }: { lang: Language; view: View }) {
   // Limpa a cópia local de dados de subscritores que a versão antiga guardava no browser dos visitantes.
   useEffect(() => {
     try {
@@ -90,27 +67,15 @@ export default function App() {
     }
   }, []);
 
-  useEffect(() => {
-    const titles: Record<View, string> = {
-      home: "Al'Horno Empanadas — Aldeia da Praia",
-      empanadas: `${UI_TEXT.sections.empanadas[lang]} · Al'Horno`,
-      drinks: `${UI_TEXT.sections.drinks[lang]} · Al'Horno`,
-      menus: `${UI_TEXT.sections.menus[lang]} · Al'Horno`,
-    };
-    document.title = titles[view];
-  }, [view, lang]);
-
   return (
     <div className="min-h-screen flex flex-col">
-      <Header lang={lang} setLang={setLang} view={view} />
+      <Header lang={lang} view={view} />
 
-      <main id="conteudo" tabIndex={-1} className="outline-none flex-1 w-full max-w-xl mx-auto px-4 sm:px-6 pt-5 pb-8">
-        <div key={view} className="fade-in">
-          {view === 'home' && <HomeView lang={lang} />}
-          {view === 'empanadas' && <EmpanadasView lang={lang} />}
-          {view === 'drinks' && <DrinksView lang={lang} />}
-          {view === 'menus' && <MenusView lang={lang} />}
-        </div>
+      <main id="conteudo" tabIndex={-1} className="outline-none flex-1 w-full fade-in">
+        {view === 'home' && <HomeView lang={lang} />}
+        {view === 'empanadas' && <EmpanadasView lang={lang} />}
+        {view === 'drinks' && <DrinksView lang={lang} />}
+        {view === 'menus' && <MenusView lang={lang} />}
       </main>
 
       <Footer lang={lang} />
@@ -119,181 +84,295 @@ export default function App() {
   );
 }
 
-/* ---------------------------------- Header --------------------------------- */
+/* ---------------------------------- Peças comuns ---------------------------------- */
 
-function Header({ lang, setLang, view }: { lang: Language; setLang: (l: Language) => void; view: View }) {
+function Photo({
+  name,
+  alt,
+  sizes,
+  eager = false,
+  className,
+}: {
+  name: PhotoName;
+  alt: string;
+  sizes: string;
+  eager?: boolean;
+  className?: string;
+}) {
+  const { widths, ratio } = PHOTOS[name];
+  const [w, h] = ratio;
   return (
-    <header className="on-dark sticky top-0 z-40 bg-bordeaux text-creme shadow-md">
+    <div className={cn('zoom-img overflow-hidden rounded-2xl bg-linho', className)} style={{ aspectRatio: `${w} / ${h}` }}>
+      <img
+        src={`/img/${name}-${widths[0]}.webp`}
+        srcSet={widths.map((width) => `/img/${name}-${width}.webp ${width}w`).join(', ')}
+        sizes={sizes}
+        width={widths[0]}
+        height={Math.round((widths[0] * h) / w)}
+        alt={alt}
+        loading={eager ? 'eager' : 'lazy'}
+        decoding="async"
+        fetchPriority={eager ? 'high' : undefined}
+        className="w-full h-full object-cover"
+      />
+    </div>
+  );
+}
+
+function Eyebrow({ children, className }: { children: React.ReactNode; className?: string }) {
+  return <p className={cn('text-xs font-semibold uppercase tracking-[0.18em] text-cinza', className)}>{children}</p>;
+}
+
+function NewWindow({ lang }: { lang: Language }) {
+  return <span className="sr-only"> {UI_TEXT.nav.newWindow[lang]}</span>;
+}
+
+/** Guarda a escolha de idioma, para a página inicial abrir no mesmo idioma da próxima vez. */
+function rememberLang(lang: Language) {
+  try {
+    localStorage.setItem(LANG_KEY, lang);
+  } catch {
+    /* ignorar */
+  }
+}
+
+const BTN_PRIMARY =
+  'press inline-flex items-center justify-center gap-2 min-h-12 px-6 rounded-full bg-bordeaux text-papel font-semibold hover:bg-bordeaux-dark';
+const BTN_SECONDARY =
+  'press inline-flex items-center justify-center gap-2 min-h-12 px-6 rounded-full border border-preto/20 text-preto font-semibold hover:border-preto';
+
+/* ---------------------------------- Topo ---------------------------------- */
+
+function Header({ lang, view }: { lang: Language; view: View }) {
+  const links: { href: string; label: string; active: boolean }[] = [
+    { href: pathFor('empanadas', lang), label: UI_TEXT.sections.empanadas[lang], active: view === 'empanadas' },
+    { href: pathFor('menus', lang), label: UI_TEXT.sections.menus[lang], active: view === 'menus' },
+    { href: pathFor('drinks', lang), label: UI_TEXT.sections.drinks[lang], active: view === 'drinks' },
+    { href: `${pathFor('home', lang)}#${EVENTS_ID}`, label: UI_TEXT.sections.events[lang], active: false },
+  ];
+
+  return (
+    <header className="sticky top-0 z-40 bg-papel/90 backdrop-blur border-b border-linha">
       <a
         href="#conteudo"
         className="sr-only focus:not-sr-only focus:absolute focus:left-2 focus:top-2 focus:z-50 focus:bg-mostarda focus:text-preto focus:px-3 focus:py-2 focus:rounded-lg"
-        onClick={(e) => {
-          e.preventDefault();
-          document.getElementById('conteudo')?.focus();
-          document.getElementById('conteudo')?.scrollIntoView();
-        }}
       >
         {UI_TEXT.nav.skip[lang]}
       </a>
-      <div className="max-w-xl mx-auto px-3 sm:px-6 h-16 flex items-center justify-between gap-2">
+      <div className={cn(WRAP, 'h-16 flex items-center justify-between gap-4')}>
         <div className="flex items-center gap-1 min-w-0">
           {view !== 'home' && (
             <a
-              href="#"
-              className="w-11 h-11 -ml-1 flex items-center justify-center rounded-lg hover:bg-white/10 transition-colors"
+              href={pathFor('home', lang)}
+              className="lg:hidden w-11 h-11 -ml-2 flex items-center justify-center rounded-lg text-preto hover:bg-linho"
               aria-label={UI_TEXT.nav.back[lang]}
             >
-              <ArrowLeft size={22} aria-hidden="true" />
+              <ArrowLeft size={20} aria-hidden="true" />
             </a>
           )}
-          <a href="#" className="flex flex-col leading-none px-1 py-1 rounded-lg">
-            <span className="font-display font-bold text-xl tracking-tight text-creme">Al'Horno</span>
-            <span className="text-[11px] font-semibold uppercase tracking-[0.18em] text-mostarda mt-0.5">
-              Empanadas
-            </span>
+          <a href={pathFor('home', lang)} className="flex items-baseline gap-2 rounded-lg py-1">
+            <span className="font-display text-2xl text-bordeaux leading-none">Al'Horno</span>
+            <span className="hidden sm:inline text-[11px] font-semibold uppercase tracking-[0.2em] text-cinza">Empanadas</span>
           </a>
         </div>
 
-        <div role="group" aria-label={UI_TEXT.languageLabel[lang]} className="flex items-center rounded-full bg-bordeaux-dark p-1">
-          {LANGS.map((l) => (
-            <button
-              key={l.code}
-              type="button"
-              lang={l.code}
-              onClick={() => setLang(l.code)}
-              aria-pressed={lang === l.code}
-              aria-label={l.name}
-              className={cn(
-                'press min-w-11 h-9 px-2 rounded-full text-sm font-semibold',
-                lang === l.code ? 'bg-mostarda text-preto' : 'text-creme hover:bg-white/10',
-              )}
-            >
-              {l.label}
-            </button>
-          ))}
+        <nav aria-label={UI_TEXT.nav.main[lang]} className="hidden lg:block">
+          <ul className="flex items-center gap-8">
+            {links.map((link) => (
+              <li key={link.href}>
+                <a
+                  href={link.href}
+                  aria-current={link.active ? 'page' : undefined}
+                  className={cn(
+                    'text-sm font-medium py-2 border-b-2 transition-colors',
+                    link.active ? 'text-bordeaux border-bordeaux' : 'text-preto border-transparent hover:text-bordeaux',
+                  )}
+                >
+                  {link.label}
+                </a>
+              </li>
+            ))}
+          </ul>
+        </nav>
+
+        <div className="flex items-center gap-4">
+          <ul aria-label={UI_TEXT.languageLabel[lang]} className="flex items-center">
+            {LANGS.map((l) => (
+              <li key={l.code}>
+                <a
+                  href={pathFor(view, l.code)}
+                  hrefLang={l.code === 'pt' ? 'pt-PT' : l.code}
+                  lang={l.code}
+                  onClick={() => rememberLang(l.code)}
+                  aria-current={lang === l.code ? 'true' : undefined}
+                  aria-label={l.name}
+                  className={cn(
+                    'press min-w-10 h-10 px-1.5 rounded-lg text-sm inline-flex items-center justify-center',
+                    lang === l.code
+                      ? 'text-bordeaux font-bold underline decoration-2 underline-offset-[6px]'
+                      : 'text-cinza font-medium hover:text-preto',
+                  )}
+                >
+                  {l.label}
+                </a>
+              </li>
+            ))}
+          </ul>
+          <a
+            href={CONTACT.uberEatsUrl}
+            target="_blank"
+            rel="noopener noreferrer"
+            className="press hidden lg:inline-flex items-center gap-1.5 h-10 px-5 rounded-full bg-preto text-papel text-sm font-semibold hover:bg-bordeaux"
+          >
+            Uber Eats
+            <ArrowUpRight size={16} aria-hidden="true" />
+            <NewWindow lang={lang} />
+          </a>
         </div>
       </div>
     </header>
   );
 }
 
-/* ----------------------------------- Home ---------------------------------- */
+/* ---------------------------------- Início ---------------------------------- */
 
 function HomeView({ lang }: { lang: Language }) {
+  const cards: { href: string; photo: PhotoName; alt: string; title: string; meta?: string; text: string }[] = [
+    {
+      href: pathFor('empanadas', lang),
+      photo: 'sabores',
+      alt: UI_TEXT.photoAlt.empanadas[lang],
+      title: UI_TEXT.sections.empanadas[lang],
+      meta: UI_TEXT.home.varieties(EMPANADAS.length)[lang],
+      text: UI_TEXT.home.empanadasDesc(CLASSIC_COUNT, PREMIUM_COUNT)[lang],
+    },
+    {
+      href: pathFor('menus', lang),
+      photo: 'menus',
+      alt: UI_TEXT.photoAlt.menus[lang],
+      title: UI_TEXT.sections.menus[lang],
+      meta: '3 · 6 · 12',
+      text: UI_TEXT.home.menusDesc[lang],
+    },
+    {
+      href: pathFor('drinks', lang),
+      photo: 'bebidas',
+      alt: UI_TEXT.photoAlt.drinks[lang],
+      title: UI_TEXT.sections.drinks[lang],
+      text: UI_TEXT.home.drinksDesc[lang],
+    },
+  ];
+  const subtitle = UI_TEXT.hero.text[lang];
+
   return (
-    <div className="space-y-5 stagger">
-      <section className="text-center space-y-3 pt-1">
-        <h1 className="sr-only">Al'Horno Empanadas — {CONTACT.locality}</h1>
-        <picture>
-          <source srcSet="/logo.webp" type="image/webp" />
-          <img
-            src="/logo.png"
-            alt="Al'Horno Empanadas"
-            width={240}
-            height={136}
-            className="mx-auto w-32 sm:w-36 h-auto"
-            fetchPriority="high"
+    <>
+      {/* Hero */}
+      <section className="lg:pt-6">
+        <div className="lg:max-w-6xl lg:mx-auto lg:px-8 grid lg:grid-cols-[5fr_6fr] lg:gap-16 items-center">
+          <Photo
+            name="hero"
+            eager
+            alt={UI_TEXT.hero.heroAlt[lang]}
+            sizes="(min-width: 1024px) 55vw, 100vw"
+            className="rounded-none max-h-[30vh] sm:max-h-none w-full lg:rounded-2xl lg:order-last"
           />
-        </picture>
-        <p className="font-display text-lg font-medium text-bordeaux">
-          {UI_TEXT.tagline[lang]} · {CONTACT.locality}
-        </p>
-        <ClosedBadge lang={lang} />
+          <div className="px-5 sm:px-8 lg:px-0 pt-6 pb-14 lg:py-16 text-center lg:text-left">
+            <picture>
+              <source srcSet="/logo.webp" type="image/webp" />
+              <img
+                src="/logo.png"
+                alt="Al'Horno Empanadas"
+                width={240}
+                height={136}
+                className="mx-auto lg:mx-0 w-16 sm:w-20 lg:w-28 h-auto"
+              />
+            </picture>
+            <h1 className="font-display text-[2.25rem] leading-[1.05] sm:text-5xl lg:text-6xl text-preto mt-4 lg:mt-8 text-balance">
+              {UI_TEXT.hero.title[lang]}
+            </h1>
+            {subtitle && (
+              <p className="text-[15px] sm:text-lg text-cinza leading-relaxed mt-3 sm:mt-4 max-w-md mx-auto lg:mx-0">{subtitle}</p>
+            )}
+            <div className="grid grid-cols-2 sm:flex gap-3 mt-6 sm:mt-7 justify-center lg:justify-start">
+              <a href={pathFor('empanadas', lang)} className={cn(BTN_PRIMARY, 'px-4 sm:px-6')}>
+                {UI_TEXT.hero.seeFlavours[lang]}
+                <ArrowRight size={18} aria-hidden="true" />
+              </a>
+              <a href={CONTACT.uberEatsUrl} target="_blank" rel="noopener noreferrer" className={cn(BTN_SECONDARY, 'px-4 sm:px-6')}>
+                <span className="sm:hidden" aria-hidden="true">
+                  Uber Eats
+                </span>
+                <span className="sr-only sm:not-sr-only">{UI_TEXT.ubereats.title[lang]}</span>
+                <ArrowUpRight size={18} aria-hidden="true" />
+                <NewWindow lang={lang} />
+              </a>
+            </div>
+            <p className="mt-5 text-sm text-cinza flex flex-wrap items-center justify-center lg:justify-start gap-x-2 gap-y-1">
+              <span>{UI_TEXT.ubereats.store[lang]}</span>
+              <span aria-hidden="true">·</span>
+              <span className="inline-flex items-center gap-1.5 text-bordeaux font-medium">
+                <span className="w-1.5 h-1.5 rounded-full bg-mostarda" aria-hidden="true" />
+                {UI_TEXT.closed.short[lang]}
+              </span>
+            </p>
+          </div>
+        </div>
       </section>
 
-      {/* Uber Eats */}
-      <a
-        href={CONTACT.uberEatsUrl}
-        target="_blank"
-        rel="noopener noreferrer"
-        className="press on-dark flex items-center gap-4 p-4 rounded-2xl bg-preto text-creme shadow-md hover:bg-black transition-colors group"
-      >
-        <span className="w-12 h-12 rounded-xl bg-mostarda text-preto flex items-center justify-center shrink-0">
-          <ShoppingBag size={24} aria-hidden="true" />
-        </span>
-        <span className="flex-1 min-w-0">
-          <span className="block font-display font-semibold text-lg text-mostarda">{UI_TEXT.ubereats.title[lang]}</span>
-          <span className="block text-sm text-creme/90">{UI_TEXT.ubereats.subtitle[lang]}</span>
-        </span>
-        <ExternalLink size={20} className="shrink-0 text-mostarda" aria-hidden="true" />
-        <span className="sr-only">{UI_TEXT.nav.newWindow[lang]}</span>
-      </a>
+      {/* O menu */}
+      <section aria-labelledby="menu-titulo" className={cn(WRAP, 'pb-16 lg:py-20')}>
+        <Eyebrow className="mb-6">
+          <span id="menu-titulo">{UI_TEXT.menuEyebrow[lang]}</span>
+        </Eyebrow>
+        <ul className="grid gap-10 md:grid-cols-3 md:gap-6 lg:gap-8 stagger">
+          {cards.map((card) => (
+            <li key={card.href}>
+              <a href={card.href} className="group block rounded-2xl">
+                <Photo name={card.photo} alt={card.alt} sizes="(min-width: 768px) 33vw, 100vw" />
+                <div className="mt-4 flex items-baseline justify-between gap-3">
+                  <h2 className="font-display text-2xl text-preto group-hover:text-bordeaux transition-colors">{card.title}</h2>
+                  {card.meta && <span className="text-sm text-cinza whitespace-nowrap">{card.meta}</span>}
+                </div>
+                <p className="text-[15px] text-cinza leading-relaxed mt-1.5">{card.text}</p>
+              </a>
+            </li>
+          ))}
+        </ul>
+      </section>
 
-      {/* Secções do menu */}
-      <nav aria-label={UI_TEXT.nav.main[lang]} className="space-y-3 stagger">
-        <SectionCard
-          href="#empanadas"
-          icon={<Flame size={22} aria-hidden="true" />}
-          title={UI_TEXT.sections.empanadas[lang]}
-          badge={UI_TEXT.home.varieties(EMPANADAS.length)[lang]}
-          description={UI_TEXT.home.empanadasDesc(CLASSIC_COUNT, PREMIUM_COUNT)[lang]}
-        />
-        <SectionCard
-          href="#drinks"
-          icon={<Beer size={22} aria-hidden="true" />}
-          title={UI_TEXT.sections.drinks[lang]}
-          description={UI_TEXT.home.drinksDesc[lang]}
-        />
-        <SectionCard
-          href="#menus"
-          icon={<Utensils size={22} aria-hidden="true" />}
-          title={UI_TEXT.sections.menus[lang]}
-          description={UI_TEXT.home.menusDesc[lang]}
-        />
-      </nav>
-
-      <EventsCard lang={lang} />
-    </div>
+      <ChimichurriFeature lang={lang} />
+      <EventsSection lang={lang} />
+      <FaqSection lang={lang} />
+    </>
   );
 }
 
-function ClosedBadge({ lang }: { lang: Language }) {
+function ChimichurriFeature({ lang }: { lang: Language }) {
+  const chimi = EXTRAS.find((e) => e.id === 'chimi');
+  if (!chimi) return null;
   return (
-    <p className="inline-flex items-center gap-2 px-4 py-2 rounded-full bg-bordeaux text-creme text-sm font-semibold">
-      <Clock size={16} className="text-mostarda" aria-hidden="true" />
-      {UI_TEXT.closed.short[lang]}
-    </p>
+    <section aria-labelledby="chimi-titulo" className="on-dark bg-bordeaux text-creme">
+      <div className={cn(WRAP, 'py-14 lg:py-20 grid md:grid-cols-2 gap-10 lg:gap-20 items-center')}>
+        <Photo
+          name="chimichurri"
+          alt={UI_TEXT.chimichurri.alt[lang]}
+          sizes="(min-width: 768px) 40vw, 100vw"
+          className="w-full max-w-md mx-auto md:mx-0 md:justify-self-end"
+        />
+        <div className="max-w-md">
+          <Eyebrow className="text-areia">{UI_TEXT.chimichurri.eyebrow[lang]}</Eyebrow>
+          <h2 id="chimi-titulo" className="font-display text-4xl lg:text-5xl leading-tight mt-3">
+            {chimi.name[lang]}
+          </h2>
+          <p className="text-lg leading-relaxed text-creme/90 mt-5">{chimi.description[lang]}</p>
+          <p className="text-[15px] text-creme/70 mt-3">{UI_TEXT.chimichurri.note[lang]}</p>
+        </div>
+      </div>
+    </section>
   );
 }
 
-function SectionCard({
-  href,
-  icon,
-  title,
-  description,
-  badge,
-}: {
-  href: string;
-  icon: React.ReactNode;
-  title: string;
-  description: string;
-  badge?: string;
-}) {
-  return (
-    <a
-      href={href}
-      className="press flex items-center gap-4 p-4 rounded-2xl bg-cartao border border-areia hover:border-bordeaux group"
-    >
-      <span className="w-11 h-11 rounded-xl bg-areia text-bordeaux flex items-center justify-center shrink-0">{icon}</span>
-      <span className="flex-1 min-w-0">
-        <span className="flex flex-wrap items-center gap-2">
-          <span className="font-display font-semibold text-lg text-bordeaux">{title}</span>
-          {badge && (
-            <span className="text-xs font-semibold text-preto bg-areia px-2 py-0.5 rounded-full">{badge}</span>
-          )}
-        </span>
-        <span className="block text-sm text-azeitona leading-snug mt-0.5">{description}</span>
-      </span>
-      <ArrowRight
-        size={20}
-        className="shrink-0 text-bordeaux group-hover:translate-x-0.5 transition-transform"
-        aria-hidden="true"
-      />
-    </a>
-  );
-}
-
-function EventsCard({ lang }: { lang: Language }) {
+function EventsSection({ lang }: { lang: Language }) {
   const [copied, setCopied] = useState(false);
   const mailto = `mailto:${CONTACT.email}?subject=${encodeURIComponent(UI_TEXT.events.subject[lang])}&body=${encodeURIComponent(UI_TEXT.events.body[lang])}`;
 
@@ -308,42 +387,65 @@ function EventsCard({ lang }: { lang: Language }) {
   };
 
   return (
-    <section aria-labelledby="eventos-titulo" className="on-dark relative overflow-hidden rounded-2xl bg-bordeaux text-creme">
-      <div className="p-5 space-y-3">
-        <div className="flex items-center gap-2.5">
-          <PartyPopper size={22} className="text-mostarda" aria-hidden="true" />
-          <h2 id="eventos-titulo" className="font-display font-semibold text-xl">
+    <section id={EVENTS_ID} aria-labelledby="eventos-titulo" className={cn(WRAP, 'py-16 lg:py-24')}>
+      <div className="grid md:grid-cols-2 gap-10 lg:gap-20 items-center">
+        <Photo name="eventos" alt={UI_TEXT.photoAlt.events[lang]} sizes="(min-width: 768px) 50vw, 100vw" className="md:order-last" />
+        <div className="max-w-md">
+          <Eyebrow>{UI_TEXT.events.eyebrow[lang]}</Eyebrow>
+          <h2 id="eventos-titulo" className="font-display text-4xl lg:text-5xl leading-tight text-preto mt-3">
             {UI_TEXT.events.title[lang]}
           </h2>
-        </div>
-        <p className="text-base leading-relaxed text-creme/95">{UI_TEXT.events.text[lang]}</p>
-        <div className="flex flex-wrap items-center gap-2 pt-1">
-          <a
-            href={mailto}
-            className="press inline-flex items-center gap-2 min-h-12 px-5 rounded-xl bg-mostarda text-preto font-semibold hover:bg-areia transition-colors"
-          >
-            <Mail size={18} aria-hidden="true" />
-            {UI_TEXT.events.cta[lang]}
-          </a>
-          <button
-            type="button"
-            onClick={copyEmail}
-            className="press inline-flex items-center gap-2 min-h-12 px-4 rounded-xl border border-creme/40 text-creme text-sm font-medium hover:bg-white/10 transition-colors"
-          >
-            {copied ? <Check size={16} aria-hidden="true" /> : <Copy size={16} aria-hidden="true" />}
-            <span>{copied ? UI_TEXT.events.copied[lang] : CONTACT.email}</span>
-          </button>
-          <span className="sr-only" aria-live="polite">
-            {copied ? UI_TEXT.events.copied[lang] : ''}
-          </span>
+          <p className="text-lg leading-relaxed text-cinza mt-5">{UI_TEXT.events.text[lang]}</p>
+          <div className="flex flex-wrap items-center gap-x-5 gap-y-3 mt-7">
+            <a href={mailto} className={BTN_PRIMARY}>
+              {UI_TEXT.events.cta[lang]}
+              <ArrowRight size={18} aria-hidden="true" />
+            </a>
+            <button
+              type="button"
+              onClick={copyEmail}
+              className="press inline-flex items-center gap-2 min-h-11 text-sm text-cinza hover:text-preto"
+            >
+              {copied ? <Check size={16} aria-hidden="true" /> : <Copy size={16} aria-hidden="true" />}
+              <span className="underline underline-offset-4 decoration-linha">
+                {copied ? UI_TEXT.events.copied[lang] : CONTACT.email}
+              </span>
+            </button>
+            <span className="sr-only" aria-live="polite">
+              {copied ? UI_TEXT.events.copied[lang] : ''}
+            </span>
+          </div>
         </div>
       </div>
-      <div className="h-3 checkered" aria-hidden="true" />
     </section>
   );
 }
 
-/* --------------------------------- Empanadas -------------------------------- */
+/** Perguntas frequentes: <details> funciona sem JavaScript e o texto está sempre no HTML. */
+function FaqSection({ lang }: { lang: Language }) {
+  return (
+    <section aria-labelledby="faq-titulo" className="bg-linho/60 border-t border-linha">
+      <div className={cn(WRAP, 'py-16 lg:py-24 grid lg:grid-cols-[1fr_2fr] gap-8 lg:gap-16')}>
+        <h2 id="faq-titulo" className="font-display text-4xl lg:text-5xl leading-tight text-preto">
+          {UI_TEXT.faqTitle[lang]}
+        </h2>
+        <div className="border-t border-linha">
+          {FAQ.map((item) => (
+            <details key={item.q.pt} className="group border-b border-linha">
+              <summary className="flex items-start justify-between gap-6 py-5 cursor-pointer list-none [&::-webkit-details-marker]:hidden">
+                <h3 className="font-sans text-base sm:text-lg font-semibold text-preto">{item.q[lang]}</h3>
+                <Plus size={20} aria-hidden="true" className="shrink-0 mt-0.5 text-bordeaux transition-transform group-open:rotate-45" />
+              </summary>
+              <p className="pb-6 -mt-1 text-cinza leading-relaxed max-w-2xl">{item.a[lang]}</p>
+            </details>
+          ))}
+        </div>
+      </div>
+    </section>
+  );
+}
+
+/* ---------------------------------- Empanadas ---------------------------------- */
 
 function EmpanadasView({ lang }: { lang: Language }) {
   const [filter, setFilter] = useState<Filter>('all');
@@ -360,313 +462,400 @@ function EmpanadasView({ lang }: { lang: Language }) {
     });
   }, [filter, search, lang]);
 
+  const groups = FLAVOUR_GROUPS.map((g) => ({ ...g, items: list.filter((e) => groupOf(e) === g.id) })).filter(
+    (g) => g.items.length > 0,
+  );
+
   const filters: { id: Filter; label: string }[] = [
     { id: 'all', label: `${UI_TEXT.filters.all[lang]} (${EMPANADAS.length})` },
     { id: 'classicas', label: UI_TEXT.filters.classicas[lang] },
     { id: 'premium', label: UI_TEXT.filters.premium[lang] },
-    { id: 'veg', label: `🥬 ${UI_TEXT.filters.veg[lang]}` },
+    { id: 'veg', label: UI_TEXT.filters.veg[lang] },
   ];
 
   return (
-    <div className="space-y-4">
-      <PageTitle title={UI_TEXT.sections.empanadas[lang]} subtitle={UI_TEXT.prepNote[lang]} />
-
-      <div className="relative">
-        <label htmlFor="pesquisa" className="sr-only">
-          {UI_TEXT.search.label[lang]}
-        </label>
-        <Search size={18} className="absolute left-4 top-1/2 -translate-y-1/2 text-azeitona pointer-events-none" aria-hidden="true" />
-        <input
-          id="pesquisa"
-          type="search"
-          value={search}
-          onChange={(e) => setSearch(e.target.value)}
-          placeholder={UI_TEXT.search.placeholder[lang]}
-          className="w-full h-12 pl-11 pr-12 rounded-xl bg-cartao border border-areia text-base text-preto placeholder:text-azeitona focus:border-bordeaux [&::-webkit-search-cancel-button]:hidden"
-        />
-        {search && (
-          <button
-            type="button"
-            onClick={() => setSearch('')}
-            aria-label={UI_TEXT.search.clear[lang]}
-            className="absolute right-1 top-1/2 -translate-y-1/2 w-10 h-10 flex items-center justify-center rounded-lg text-azeitona hover:text-bordeaux"
-          >
-            <X size={18} aria-hidden="true" />
-          </button>
-        )}
-      </div>
-
-      <div role="group" aria-label={UI_TEXT.filters.label[lang]} className="flex gap-2 overflow-x-auto scrollbar-none -mx-4 px-4 sm:mx-0 sm:px-0">
-        {filters.map((f) => (
-          <button
-            key={f.id}
-            type="button"
-            onClick={() => setFilter(f.id)}
-            aria-pressed={filter === f.id}
-            className={cn(
-              'press h-10 px-4 rounded-full text-sm font-semibold whitespace-nowrap border',
-              filter === f.id
-                ? 'bg-bordeaux border-bordeaux text-creme'
-                : 'bg-cartao border-areia text-preto hover:border-bordeaux',
-            )}
-          >
-            {f.label}
-          </button>
-        ))}
-      </div>
-
-      <p className="sr-only" aria-live="polite">
-        {UI_TEXT.results(list.length)[lang]}
-      </p>
-
-      {list.length === 0 ? (
-        <div className="p-6 rounded-2xl bg-cartao border border-areia text-center space-y-3">
-          <p className="text-base">
-            {UI_TEXT.search.noResults[lang]} <strong>“{search.trim()}”</strong>.
-          </p>
-          <button
-            type="button"
-            onClick={() => {
-              setSearch('');
-              setFilter('all');
-            }}
-            className="press min-h-11 px-4 rounded-xl bg-areia text-bordeaux font-semibold hover:bg-mostarda"
-          >
-            {UI_TEXT.search.resetFilters[lang]}
-          </button>
-        </div>
-      ) : (
-        <ul key={filter} className="space-y-3 stagger">
-          {list.map((emp) => (
-            <li key={emp.code} className="p-4 rounded-2xl bg-cartao border border-areia space-y-2">
-              <div className="flex items-start gap-3">
-                <span
-                  className="min-w-10 h-8 px-1.5 rounded-lg bg-bordeaux text-mostarda flex items-center justify-center font-bold text-sm shrink-0"
-                  aria-hidden="true"
-                >
-                  {emp.code}
-                </span>
-                <div className="flex-1 min-w-0 space-y-1.5">
-                  <h3 className="font-display font-semibold text-lg leading-tight text-preto">{emp.name[lang]}</h3>
-                  {(emp.premium || emp.spicy || emp.vegetarian) && (
-                    <div className="flex flex-wrap gap-1.5">
-                      {emp.premium && <Tag className="bg-mostarda text-preto">★ {UI_TEXT.tags.premium[lang]}</Tag>}
-                      {emp.spicy && <Tag className="bg-bordeaux text-creme">🌶️ {UI_TEXT.tags.spicy[lang]}</Tag>}
-                      {emp.vegetarian && <Tag className="bg-azeitona text-creme">🥬 {UI_TEXT.tags.veg[lang]}</Tag>}
-                    </div>
-                  )}
-                  <p className="text-[15px] leading-relaxed text-preto/85">{emp.description[lang]}</p>
-                  <p className="flex flex-wrap items-center gap-1.5 text-sm text-azeitona pt-0.5">
-                    <span className="font-medium">{UI_TEXT.allergensLabel[lang]}:</span>
-                    {emp.allergens.map((code) => {
-                      const name = ALLERGENS.find((a) => a.code === code)?.name[lang] ?? code;
-                      return (
-                        <abbr
-                          key={code}
-                          title={name}
-                          className="no-underline px-1.5 rounded bg-areia text-bordeaux font-semibold text-xs leading-5"
-                        >
-                          {code}
-                          <span className="sr-only"> ({name})</span>
-                        </abbr>
-                      );
-                    })}
-                  </p>
-                </div>
-              </div>
-            </li>
-          ))}
-        </ul>
-      )}
-
-      {/* Molhos & extras */}
-      <section className="p-5 rounded-2xl bg-areia space-y-2" aria-labelledby="extras-titulo">
-        <h2 id="extras-titulo" className="flex items-center gap-2 text-sm font-bold uppercase tracking-wider text-bordeaux">
-          <Leaf size={18} aria-hidden="true" />
-          {UI_TEXT.extrasTitle[lang]}
-        </h2>
-        {EXTRAS.map((extra) => (
-          <div key={extra.id} className="space-y-1">
-            <h3 className="font-display font-semibold text-lg text-preto">{extra.name[lang]}</h3>
-            <p className="text-[15px] leading-relaxed text-preto/85">{extra.description[lang]}</p>
+    <>
+      <div className={cn(WRAP, 'pt-10 lg:pt-16 pb-16')}>
+        <div className="flex flex-col lg:flex-row lg:items-end lg:justify-between gap-6">
+          <div>
+            <h1 className="font-display text-4xl lg:text-6xl text-preto">{UI_TEXT.sections.empanadas[lang]}</h1>
+            <p className="text-cinza text-lg mt-2">{UI_TEXT.prepNote[lang]}</p>
           </div>
-        ))}
-      </section>
+          <div className="relative w-full lg:w-80">
+            <label htmlFor="pesquisa" className="sr-only">
+              {UI_TEXT.search.label[lang]}
+            </label>
+            <Search size={18} className="absolute left-0 top-1/2 -translate-y-1/2 text-cinza pointer-events-none" aria-hidden="true" />
+            <input
+              id="pesquisa"
+              type="search"
+              value={search}
+              onChange={(e) => setSearch(e.target.value)}
+              placeholder={UI_TEXT.search.placeholder[lang]}
+              className="w-full h-12 pl-8 pr-10 bg-transparent border-b border-linha text-base text-preto placeholder:text-cinza focus:border-preto focus:outline-none [&::-webkit-search-cancel-button]:hidden"
+            />
+            {search && (
+              <button
+                type="button"
+                onClick={() => setSearch('')}
+                aria-label={UI_TEXT.search.clear[lang]}
+                className="absolute right-0 top-1/2 -translate-y-1/2 w-10 h-10 flex items-center justify-center rounded-lg text-cinza hover:text-preto"
+              >
+                <X size={18} aria-hidden="true" />
+              </button>
+            )}
+          </div>
+        </div>
 
-      {/* Legenda de alergénios */}
-      <section className="p-5 rounded-2xl bg-cartao border border-areia space-y-3" aria-labelledby="alergenios-titulo">
-        <h2 id="alergenios-titulo" className="flex items-center gap-2 text-sm font-bold uppercase tracking-wider text-bordeaux">
-          <Info size={18} aria-hidden="true" />
+        <div
+          role="group"
+          aria-label={UI_TEXT.filters.label[lang]}
+          className="mt-8 flex gap-6 sm:gap-8 border-b border-linha overflow-x-auto scrollbar-none -mx-5 px-5 sm:mx-0 sm:px-0"
+        >
+          {filters.map((f) => (
+            <button
+              key={f.id}
+              type="button"
+              onClick={() => setFilter(f.id)}
+              aria-pressed={filter === f.id}
+              className={cn(
+                'h-12 -mb-px border-b-2 text-[15px] whitespace-nowrap transition-colors',
+                filter === f.id ? 'border-bordeaux text-bordeaux font-semibold' : 'border-transparent text-cinza hover:text-preto font-medium',
+              )}
+            >
+              {f.label}
+            </button>
+          ))}
+        </div>
+
+        <p className="sr-only" aria-live="polite">
+          {UI_TEXT.results(list.length)[lang]}
+        </p>
+
+        <div className="mt-10 lg:grid lg:grid-cols-[minmax(0,1fr)_300px] xl:grid-cols-[minmax(0,1fr)_340px] lg:gap-12 xl:gap-16">
+          <div>
+            {groups.length === 0 ? (
+              <div className="py-16 text-center space-y-4">
+                <p className="text-lg">
+                  {UI_TEXT.search.noResults[lang]} <strong>“{search.trim()}”</strong>.
+                </p>
+                <button
+                  type="button"
+                  onClick={() => {
+                    setSearch('');
+                    setFilter('all');
+                  }}
+                  className={BTN_SECONDARY}
+                >
+                  {UI_TEXT.search.resetFilters[lang]}
+                </button>
+              </div>
+            ) : (
+              groups.map((group, i) => {
+                const interlude = i < groups.length - 1 ? INTERLUDES[i] : undefined;
+                return (
+                  <React.Fragment key={group.id}>
+                    <section aria-labelledby={`grupo-${group.id}`} className="mb-12">
+                      <h2 id={`grupo-${group.id}`} className="font-display text-3xl text-bordeaux flex items-baseline gap-3">
+                        {group.title[lang]}
+                        <span className="font-sans text-sm text-cinza">{group.items.length}</span>
+                      </h2>
+                      <ul className="mt-4 grid md:grid-cols-2 md:gap-x-10 border-t border-linha">
+                        {group.items.map((emp) => (
+                          <FlavourItem key={emp.code} emp={emp} lang={lang} />
+                        ))}
+                      </ul>
+                    </section>
+                    {interlude && (
+                      <Photo
+                        name={interlude.photo}
+                        alt={interlude.alt[lang]}
+                        sizes="(min-width: 1024px) 60vw, 100vw"
+                        className="mb-12"
+                      />
+                    )}
+                  </React.Fragment>
+                );
+              })
+            )}
+          </div>
+
+          {/* Foto fixa ao lado da carta, só em ecrãs grandes */}
+          <aside className="hidden lg:block" aria-hidden="true">
+            <div className="sticky top-24">
+              <Photo name="sabores-retrato" alt="" sizes="340px" />
+            </div>
+          </aside>
+        </div>
+      </div>
+
+      <ChimichurriFeature lang={lang} />
+
+      {/* Legenda de alergénios e aviso de vestígios */}
+      <section aria-labelledby="alergenios-titulo" className={cn(WRAP, 'py-12')}>
+        <h2 id="alergenios-titulo" className="font-sans text-xs font-semibold uppercase tracking-[0.18em] text-cinza">
           {UI_TEXT.allergensLegend[lang]}
         </h2>
-        <dl className="grid grid-cols-2 gap-x-4 gap-y-2 text-sm">
+        <dl className="mt-4 flex flex-wrap gap-x-6 gap-y-2 text-sm text-cinza">
           {ALLERGENS.map((a) => (
-            <div key={a.code} className="flex items-center gap-2">
-              <dt className="min-w-7 text-center px-1.5 rounded bg-areia text-bordeaux font-semibold text-xs leading-5">
-                {a.code}
-              </dt>
+            <div key={a.code} className="flex items-baseline gap-1.5">
+              <dt className="font-semibold text-preto">{a.code}</dt>
               <dd>{a.name[lang]}</dd>
             </div>
           ))}
         </dl>
-        <p className="text-sm text-azeitona leading-relaxed pt-3 border-t border-areia">{UI_TEXT.allergenWarning[lang]}</p>
+        <p className="text-xs text-cinza leading-relaxed mt-5 max-w-3xl">{UI_TEXT.allergenWarning[lang]}</p>
       </section>
-    </div>
+    </>
   );
 }
 
-function Tag({ children, className }: { children: React.ReactNode; className: string }) {
-  return <span className={cn('inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-xs font-semibold', className)}>{children}</span>;
-}
+/**
+ * Um sabor da carta. Se um dia houver foto, basta preencher `photo` em data.ts
+ * (e gerar a imagem com scripts/fotos.py): aparece uma miniatura ao lado do texto.
+ */
+function FlavourItem({ emp, lang }: { emp: Empanada; lang: Language; key?: React.Key }) {
+  const tags = [
+    emp.premium && { label: UI_TEXT.tags.premium[lang], className: 'text-bordeaux' },
+    emp.spicy && { label: UI_TEXT.tags.spicy[lang], className: 'text-bordeaux' },
+    emp.vegetarian && { label: UI_TEXT.tags.veg[lang], className: 'text-azeitona' },
+  ].filter(Boolean) as { label: string; className: string }[];
 
-function PageTitle({ title, subtitle }: { title: string; subtitle?: string }) {
   return (
-    <div className="text-center space-y-1.5">
-      <h1 className="font-display font-bold text-3xl text-bordeaux">{title}</h1>
-      {subtitle && <p className="text-base text-azeitona">{subtitle}</p>}
-    </div>
+    <li className="py-5 border-b border-linha flex gap-4">
+      <div className="flex-1 min-w-0">
+        <h3 className="font-display text-xl leading-snug text-preto">{emp.name[lang]}</h3>
+        {tags.length > 0 && (
+          <p className="text-[11px] font-semibold uppercase tracking-[0.14em] mt-1">
+            {tags.map((tag, i) => (
+              <React.Fragment key={tag.label}>
+                {i > 0 && (
+                  <span className="text-cinza/50 mx-1.5" aria-hidden="true">
+                    ·
+                  </span>
+                )}
+                <span className={tag.className}>{tag.label}</span>
+              </React.Fragment>
+            ))}
+          </p>
+        )}
+        <p className="text-[15px] leading-relaxed text-cinza mt-1.5">{emp.description[lang]}</p>
+        <p className="text-xs text-cinza/80 mt-2">
+          {UI_TEXT.allergensLabel[lang]}:{' '}
+          {emp.allergens.map((code, i) => {
+            const name = ALLERGENS.find((a) => a.code === code)?.name[lang] ?? code;
+            return (
+              <React.Fragment key={code}>
+                {i > 0 && ', '}
+                <abbr title={name} className="no-underline font-semibold">
+                  {code}
+                </abbr>
+                <span className="sr-only"> ({name})</span>
+              </React.Fragment>
+            );
+          })}
+        </p>
+      </div>
+      {emp.photo && (
+        <img
+          src={`/img/${emp.photo}-320.webp`}
+          srcSet={`/img/${emp.photo}-320.webp 1x, /img/${emp.photo}-640.webp 2x`}
+          width={96}
+          height={72}
+          alt=""
+          loading="lazy"
+          decoding="async"
+          className="w-24 h-18 rounded-lg object-cover shrink-0 mt-1"
+        />
+      )}
+    </li>
   );
 }
 
-/* ---------------------------------- Bebidas -------------------------------- */
+/* ---------------------------------- Bebidas ---------------------------------- */
 
 function DrinksView({ lang }: { lang: Language }) {
   return (
-    <div className="space-y-5 stagger">
-      <PageTitle title={UI_TEXT.sections.drinks[lang]} />
-      {DRINKS.map((category) => (
-        <section key={category.title.pt} className="space-y-2">
-          <h2 className="text-sm font-bold uppercase tracking-wider text-bordeaux px-1">{category.title[lang]}</h2>
-          <ul className="rounded-2xl bg-cartao border border-areia divide-y divide-areia">
-            {category.items.map((drink) => (
-              <li key={drink.id} className="px-4 py-3 flex items-center justify-between gap-3 text-base">
-                <span>{drink.name[lang]}</span>
-                {drink.premium && <Tag className="bg-mostarda text-preto shrink-0">{UI_TEXT.tags.special[lang]}</Tag>}
-              </li>
-            ))}
-          </ul>
-        </section>
-      ))}
-
-      <section className="p-5 rounded-2xl bg-areia space-y-1.5" aria-labelledby="vinhos-titulo">
-        <h2 id="vinhos-titulo" className="flex items-center gap-2 text-sm font-bold uppercase tracking-wider text-bordeaux">
-          <Wine size={18} aria-hidden="true" />
-          {UI_TEXT.wineNote.title[lang]}
-        </h2>
-        <p className="text-[15px] leading-relaxed">{UI_TEXT.wineNote.description[lang]}</p>
-      </section>
+    <div className={cn(WRAP, 'pt-10 lg:pt-16 pb-16 lg:pb-24 grid lg:grid-cols-2 gap-10 lg:gap-16 items-start')}>
+      <Photo
+        name="bebidas"
+        alt={UI_TEXT.photoAlt.drinks[lang]}
+        sizes="(min-width: 1024px) 50vw, 100vw"
+        className="lg:sticky lg:top-24 lg:order-last"
+      />
+      <div>
+        <h1 className="font-display text-4xl lg:text-6xl text-preto">{UI_TEXT.sections.drinks[lang]}</h1>
+        <div className="mt-10 space-y-10 stagger">
+          {DRINKS.map((category) => (
+            <section key={category.title.pt}>
+              <h2 className="font-sans text-xs font-semibold uppercase tracking-[0.18em] text-cinza">{category.title[lang]}</h2>
+              <ul className="mt-3 border-t border-linha divide-y divide-linha">
+                {category.items.map((drink) => (
+                  <li key={drink.id} className="py-3.5 flex items-baseline justify-between gap-4 text-base">
+                    <span>{drink.name[lang]}</span>
+                    {drink.premium && (
+                      <span className="text-[11px] font-semibold uppercase tracking-[0.14em] text-bordeaux shrink-0">
+                        {UI_TEXT.tags.special[lang]}
+                      </span>
+                    )}
+                  </li>
+                ))}
+              </ul>
+            </section>
+          ))}
+          <section aria-labelledby="vinhos-titulo">
+            <h2 id="vinhos-titulo" className="font-display text-2xl text-preto">
+              {UI_TEXT.wineNote.title[lang]}
+            </h2>
+            <p className="text-cinza leading-relaxed mt-2">{UI_TEXT.wineNote.description[lang]}</p>
+          </section>
+        </div>
+      </div>
     </div>
   );
 }
 
-/* ----------------------------------- Menus --------------------------------- */
+/* ---------------------------------- Menus ---------------------------------- */
 
 function MenusView({ lang }: { lang: Language }) {
   return (
-    <div className="space-y-5">
-      <PageTitle title={UI_TEXT.sections.menus[lang]} subtitle={UI_TEXT.menusIntro[lang]} />
-      <ul className="space-y-3 stagger">
-        {MENUS.map((menu) => (
-          <li key={menu.id} className="flex items-center gap-4 p-4 rounded-2xl bg-cartao border border-areia">
-            <span
-              className="w-14 h-14 rounded-xl bg-bordeaux text-mostarda flex items-center justify-center font-display font-bold text-2xl shrink-0"
-              aria-hidden="true"
-            >
-              {menu.capacity}
-            </span>
-            <div>
-              <h2 className="font-display font-semibold text-lg text-preto">{menu.title[lang]}</h2>
-              <p className="text-[15px] text-azeitona">{menu.details[lang]}</p>
-            </div>
-          </li>
-        ))}
-      </ul>
+    <div className={cn(WRAP, 'pt-10 lg:pt-16 pb-16 lg:pb-24 grid lg:grid-cols-2 gap-10 lg:gap-16 items-center')}>
+      <Photo name="menus" alt={UI_TEXT.photoAlt.menus[lang]} sizes="(min-width: 1024px) 50vw, 100vw" className="lg:order-last" />
+      <div>
+        <h1 className="font-display text-4xl lg:text-6xl text-preto">{UI_TEXT.sections.menus[lang]}</h1>
+        <p className="text-cinza text-lg mt-2">{UI_TEXT.menusIntro[lang]}</p>
+        <ul className="mt-8 border-t border-linha divide-y divide-linha stagger">
+          {MENUS.map((menu) => (
+            <li key={menu.id} className="py-6 flex items-center gap-6">
+              <span className="font-display text-5xl text-bordeaux w-14 text-center shrink-0" aria-hidden="true">
+                {menu.capacity}
+              </span>
+              <div>
+                <h2 className="font-sans text-lg font-semibold text-preto">{menu.title[lang]}</h2>
+                <p className="text-cinza">{menu.details[lang]}</p>
+              </div>
+            </li>
+          ))}
+        </ul>
+        <a href={CONTACT.uberEatsUrl} target="_blank" rel="noopener noreferrer" className={cn(BTN_PRIMARY, 'mt-8')}>
+          {UI_TEXT.ubereats.title[lang]}
+          <ArrowUpRight size={18} aria-hidden="true" />
+          <NewWindow lang={lang} />
+        </a>
+      </div>
     </div>
   );
 }
 
-/* ---------------------------------- Rodapé --------------------------------- */
+/* ---------------------------------- Rodapé ---------------------------------- */
 
 function Footer({ lang }: { lang: Language }) {
-  const linkClass =
-    'flex items-center gap-3 min-h-11 py-1.5 rounded-lg text-creme hover:text-mostarda transition-colors break-all';
+  const linkClass = 'inline-flex items-center gap-1.5 min-h-10 text-creme/85 hover:text-mostarda transition-colors break-all';
+  const heading = 'font-sans text-xs font-semibold uppercase tracking-[0.18em] text-creme/60';
   return (
-    <footer className="on-dark bg-preto text-creme pb-24">
-      <div className="h-3 checkered" aria-hidden="true" />
-      <div className="max-w-xl mx-auto px-4 sm:px-6 py-7 space-y-4">
+    <footer className="on-dark bg-preto text-creme overflow-hidden pb-20 lg:pb-0">
+      <div className={cn(WRAP, 'pt-14 pb-10 grid gap-10 sm:grid-cols-2 lg:grid-cols-4')}>
         <div>
-          <p className="font-display font-bold text-xl">Al'Horno</p>
-          <p className="text-sm text-areia">
-            {UI_TEXT.footer.rights[lang]} · {CONTACT.locality}
+          <p className="font-display text-3xl">{CONTACT.name}</p>
+          <p className="text-sm text-creme/70 mt-1">{UI_TEXT.footer.rights[lang]}</p>
+        </div>
+
+        <div>
+          <h2 className={heading}>{UI_TEXT.hours.address[lang]}</h2>
+          <address className="not-italic mt-3 text-creme/85 leading-relaxed">
+            <a href={CONTACT.mapsUrl} target="_blank" rel="noopener noreferrer" className="hover:text-mostarda transition-colors">
+              {CONTACT.street}
+              <br />
+              {CONTACT.village}
+              <br />
+              {CONTACT.postalCode} {CONTACT.town} ({CONTACT.municipality})
+              <br />
+              {CONTACT.country}
+              <NewWindow lang={lang} />
+            </a>
+          </address>
+        </div>
+
+        <div>
+          <h2 className={heading}>{UI_TEXT.hours.title[lang]}</h2>
+          <p className="mt-3 text-creme/85 leading-relaxed">
+            {UI_TEXT.hours.days[lang]}
+            <br />
+            {CONTACT.opens}–{CONTACT.closes}
+          </p>
+          <p className="mt-2 inline-flex items-center gap-2 text-sm font-semibold text-mostarda">
+            <span className="w-1.5 h-1.5 rounded-full bg-mostarda" aria-hidden="true" />
+            {UI_TEXT.closed.short[lang]}
           </p>
         </div>
 
-        <p className="flex items-center gap-3 font-semibold text-mostarda">
-          <Clock size={20} aria-hidden="true" />
-          {UI_TEXT.closed.short[lang]}
-        </p>
-
-        <h2 className="sr-only">{UI_TEXT.home.findUs[lang]}</h2>
-        <ul className="space-y-1">
-          <li>
-            <a href={CONTACT.mapsUrl} target="_blank" rel="noopener noreferrer" className={linkClass}>
-              <MapPin size={20} className="text-mostarda shrink-0" aria-hidden="true" />
-              <span>Google Maps — {CONTACT.locality}</span>
-            </a>
-          </li>
-          <li>
-            <a href={CONTACT.instagramUrl} target="_blank" rel="noopener noreferrer" className={linkClass}>
-              <Instagram size={20} className="text-mostarda shrink-0" aria-hidden="true" />
-              <span>Instagram {CONTACT.instagramHandle}</span>
-            </a>
-          </li>
-          <li>
-            <a href={`mailto:${CONTACT.email}`} className={linkClass}>
-              <Mail size={20} className="text-mostarda shrink-0" aria-hidden="true" />
-              <span>{CONTACT.email}</span>
-            </a>
-          </li>
-          <li>
-            <a href={CONTACT.uberEatsUrl} target="_blank" rel="noopener noreferrer" className={linkClass}>
-              <ShoppingBag size={20} className="text-mostarda shrink-0" aria-hidden="true" />
-              <span>Uber Eats — “{CONTACT.uberEatsStore}”</span>
-            </a>
-          </li>
-        </ul>
-
+        <div>
+          <h2 className={heading}>{UI_TEXT.footer.contacts[lang]}</h2>
+          <ul className="mt-2">
+            <li>
+              <a href={CONTACT.instagramUrl} target="_blank" rel="noopener noreferrer" className={linkClass}>
+                Instagram {CONTACT.instagramHandle}
+                <NewWindow lang={lang} />
+              </a>
+            </li>
+            <li>
+              <a href={`mailto:${CONTACT.email}`} className={linkClass}>
+                {CONTACT.email}
+              </a>
+            </li>
+            <li>
+              <a href={CONTACT.uberEatsUrl} target="_blank" rel="noopener noreferrer" className={linkClass}>
+                Uber Eats — “{CONTACT.uberEatsStore}”
+                <ArrowUpRight size={15} aria-hidden="true" />
+                <NewWindow lang={lang} />
+              </a>
+            </li>
+            <li>
+              <a href={`${pathFor('home', lang)}#${EVENTS_ID}`} className={linkClass}>
+                {UI_TEXT.events.title[lang]}
+              </a>
+            </li>
+          </ul>
+        </div>
       </div>
+      <p
+        className="font-display text-creme/[0.06] leading-[0.8] text-[26vw] lg:text-[15rem] text-center whitespace-nowrap select-none -mb-[0.12em]"
+        aria-hidden="true"
+      >
+        Al'Horno
+      </p>
     </footer>
   );
 }
 
-/* ------------------------------ Barra inferior ----------------------------- */
+/* ---------------------------------- Barra inferior (só telemóvel) ---------------------------------- */
 
 function BottomNav({ lang, view }: { lang: Language; view: View }) {
-  const items: { id: View; href: string; label: string; icon: React.ReactNode }[] = [
-    { id: 'home', href: '#', label: UI_TEXT.nav.home[lang], icon: <Home size={22} aria-hidden="true" /> },
-    { id: 'empanadas', href: '#empanadas', label: UI_TEXT.sections.empanadas[lang], icon: <Flame size={22} aria-hidden="true" /> },
-    { id: 'drinks', href: '#drinks', label: UI_TEXT.sections.drinks[lang], icon: <Beer size={22} aria-hidden="true" /> },
-    { id: 'menus', href: '#menus', label: UI_TEXT.sections.menus[lang], icon: <Utensils size={22} aria-hidden="true" /> },
+  const items: { id: View; label: string; icon: React.ReactNode }[] = [
+    { id: 'home', label: UI_TEXT.nav.home[lang], icon: <Home size={20} aria-hidden="true" /> },
+    { id: 'empanadas', label: UI_TEXT.sections.empanadas[lang], icon: <Flame size={20} aria-hidden="true" /> },
+    { id: 'drinks', label: UI_TEXT.sections.drinks[lang], icon: <Beer size={20} aria-hidden="true" /> },
+    { id: 'menus', label: UI_TEXT.sections.menus[lang], icon: <Utensils size={20} aria-hidden="true" /> },
   ];
   return (
     <nav
       aria-label={UI_TEXT.nav.main[lang]}
-      className="fixed bottom-0 inset-x-0 z-30 bg-creme/95 backdrop-blur border-t border-areia pb-[env(safe-area-inset-bottom)]"
+      className="lg:hidden fixed bottom-0 inset-x-0 z-30 bg-papel/95 backdrop-blur border-t border-linha pb-[env(safe-area-inset-bottom)]"
     >
-      <ul className="max-w-xl mx-auto grid grid-cols-4">
+      <ul className="grid grid-cols-4">
         {items.map((item) => {
           const active = view === item.id;
           return (
             <li key={item.id}>
               <a
-                href={item.href}
+                href={pathFor(item.id, lang)}
                 aria-current={active ? 'page' : undefined}
                 className={cn(
-                  'press flex flex-col items-center justify-center gap-0.5 h-16 text-xs',
-                  active ? 'text-bordeaux font-bold' : 'text-azeitona hover:text-bordeaux font-medium',
+                  'press flex flex-col items-center justify-center gap-1 h-16 text-xs',
+                  active ? 'text-bordeaux font-semibold' : 'text-cinza hover:text-preto font-medium',
                 )}
               >
-                <span className={cn('px-4 py-1 rounded-full transition-colors duration-200', active && 'bg-areia')}>{item.icon}</span>
+                {item.icon}
                 {item.label}
               </a>
             </li>
