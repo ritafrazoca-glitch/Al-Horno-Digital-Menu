@@ -20,6 +20,11 @@
   --font-display: "Fraunces", ui-serif, Georgia, serif;
 }
 
+:root {
+  /* Sombra comum a todos os recortes (tábua, crepe, sopa), para parecerem da mesma família */
+  --cutout-shadow: drop-shadow(0 22px 20px rgb(17 17 17 / 0.26)) drop-shadow(0 5px 7px rgb(17 17 17 / 0.18));
+}
+
 @layer base {
   html {
     -webkit-text-size-adjust: 100%;
@@ -99,7 +104,6 @@
 
 .hero-board {
   --r: 0deg;
-  --shadow: drop-shadow(0 22px 20px rgb(17 17 17 / 0.26)) drop-shadow(0 5px 7px rgb(17 17 17 / 0.18));
   position: relative;
   z-index: 1;
   display: block;
@@ -108,7 +112,7 @@
   margin: -0.41em auto 0;
   transform: rotate(var(--r));
   transform-origin: 50% 65%;
-  filter: var(--shadow);
+  filter: var(--cutout-shadow);
   animation: board-drop 0.8s cubic-bezier(0.2, 0.75, 0.25, 1) 0.15s both;
   will-change: transform;
 }
@@ -136,7 +140,25 @@
     filter: drop-shadow(0 14px 14px rgb(17 17 17 / 0.3)) drop-shadow(0 3px 5px rgb(17 17 17 / 0.2));
   }
   86% { transform: translate3d(0, -0.8%, 0) rotate(var(--r)) scale(1); }
-  100% { opacity: 1; transform: rotate(var(--r)); filter: var(--shadow); }
+  100% { opacity: 1; transform: rotate(var(--r)); filter: var(--cutout-shadow); }
+}
+
+/* Recortes (crepe, sopa): sem caixa nem moldura, só a sombra comum */
+.cutout {
+  display: block;
+  height: auto;
+  filter: var(--cutout-shadow);
+}
+
+/* Entrada subtil quando aparece no ecrã (só com JavaScript; sem JS fica visível) */
+.reveal {
+  opacity: 0;
+  transform: translate3d(0, 28px, 0) rotate(-3deg) scale(0.97);
+}
+.reveal.is-visible {
+  opacity: 1;
+  transform: none;
+  transition: opacity 0.6s ease-out, transform 0.9s cubic-bezier(0.2, 0.75, 0.25, 1);
 }
 
 @media (prefers-reduced-motion: reduce) {

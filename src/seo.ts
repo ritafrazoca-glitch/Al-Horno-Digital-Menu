@@ -3,7 +3,7 @@
  * Tudo é gerado a partir de data.ts, para o nome, a morada, o horário e os contactos
  * serem sempre iguais no site, no JSON-LD e no llms.txt.
  */
-import { CONTACT, DRINKS, EMPANADAS, EXTRAS, FAQ, FLAVOUR_GROUPS, Language, MENUS, UI_TEXT, groupOf } from './data';
+import { CONTACT, DESSERTS, DRINKS, EMPANADAS, EXTRAS, FAQ, FLAVOUR_GROUPS, Language, MENUS, SOUP, UI_TEXT, groupOf } from './data';
 import { ALL_ROUTES, DRINKS_ID, LANGUAGES, View, pathFor } from './routes';
 
 const SITE = CONTACT.siteUrl;
@@ -48,9 +48,9 @@ const META: Record<View, { title: L; description: L }> = {
       es: "Menús de 3, 6 y 12 empanadas y bebidas | Al'Horno, Sintra",
     },
     description: {
-      pt: "Menus para partilhar no Al'Horno, na Aldeia da Praia (Sintra): 3, 6 ou 12 empanadas com bebidas. E as bebidas: águas, sumos, refrigerantes, cervejas, sidra e carta de vinhos. Também no Uber Eats.",
-      en: "Combos to share at Al'Horno in Aldeia da Praia (Sintra): 3, 6 or 12 empanadas with drinks. Plus the drinks: water, juices, soft drinks, beers, cider and a wine list. Also on Uber Eats.",
-      es: "Menús para compartir en Al'Horno, en Aldeia da Praia (Sintra): 3, 6 o 12 empanadas con bebidas. Y las bebidas: aguas, zumos, refrescos, cervezas, sidra y carta de vinos. También en Uber Eats.",
+      pt: `Menus para partilhar no Al'Horno, na Aldeia da Praia (Sintra): 3, 6 ou 12 empanadas com bebidas. Sumos naturais, cervejas e carta de vinhos, crepe com gelado${SOUP.disponivel ? ' e, no inverno, sopa do dia' : ''}. Também no Uber Eats.`,
+      en: `Combos to share at Al'Horno in Aldeia da Praia (Sintra): 3, 6 or 12 empanadas with drinks. Fresh juices, beers and a wine list, crêpe with ice cream${SOUP.disponivel ? ' and, in winter, soup of the day' : ''}. Also on Uber Eats.`,
+      es: `Menús para compartir en Al'Horno, en Aldeia da Praia (Sintra): 3, 6 o 12 empanadas con bebidas. Zumos naturales, cervezas y carta de vinos, crepe con helado${SOUP.disponivel ? ' y, en invierno, sopa del día' : ''}. También en Uber Eats.`,
     },
   },
 };
@@ -141,12 +141,36 @@ export function restaurantJsonLd(lang: Language) {
           url: absoluteUrl('menus', lang),
           hasMenuItem: MENUS.map((m) => menuItem(m.title[lang], m.details[lang])),
         },
-        ...DRINKS.map((c) => ({
+        {
           '@type': 'MenuSection',
-          name: c.title[lang],
+          name: UI_TEXT.sections.drinks[lang],
           url: `${absoluteUrl('menus', lang)}#${DRINKS_ID}`,
-          hasMenuItem: c.items.map((d) => menuItem(d.name[lang])),
-        })),
+          hasMenuSection: DRINKS.map((c) => ({
+            '@type': 'MenuSection',
+            name: c.title[lang],
+            hasMenuItem: c.items.map((d) => menuItem(d.name[lang])),
+          })),
+        },
+        {
+          '@type': 'MenuSection',
+          name: UI_TEXT.desserts[lang],
+          hasMenuItem: DESSERTS.map((d) =>
+            menuItem(d.name[lang], d.description[lang], { image: `${SITE}/img/${d.photo}-1200.webp` }),
+          ),
+        },
+        // A sopa só existe no inverno: sai do JSON-LD quando SOUP.disponivel = false
+        ...(SOUP.disponivel
+          ? [
+              {
+                '@type': 'MenuSection',
+                name: UI_TEXT.soupTitle[lang],
+                description: SOUP.description[lang],
+                hasMenuItem: [
+                  menuItem(SOUP.name[lang], SOUP.description[lang], { image: `${SITE}/img/${SOUP.photo}-1200.webp` }),
+                ],
+              },
+            ]
+          : []),
       ],
     },
   };
@@ -258,7 +282,7 @@ export function buildLlmsTxt(): string {
 ## Páginas
 - [Início](${absoluteUrl('home', pt)}): apresentação, chimichurri, eventos e perguntas frequentes
 - [Empanadas](${absoluteUrl('empanadas', pt)}): os ${N} sabores, com descrição e alergénios
-- [Menus e bebidas](${absoluteUrl('menus', pt)}): menus de 3, 6 e 12 empanadas com bebidas; águas, sumos, refrigerantes, cervejas, sidra e carta de vinhos
+- [Menus e bebidas](${absoluteUrl('menus', pt)}): menus de 3, 6 e 12 empanadas com bebidas; sumos naturais, águas, refrigerantes, cervejas, sidra e carta de vinhos; sobremesas${SOUP.disponivel ? ' e sopa do dia (inverno)' : ''}
 - English: ${absoluteUrl('home', 'en')}
 - Español: ${absoluteUrl('home', 'es')}
 
@@ -271,6 +295,13 @@ ${EXTRAS.map((x) => `- ${x.name[pt]}: ${x.description[pt]}`).join('\n')}
 ## Menus
 ${MENUS.map((m) => `- ${m.title[pt]}: ${m.details[pt]}`).join('\n')}
 
+## Bebidas
+${DRINKS.flatMap((c) => c.items.map((d) => `- ${d.name[pt]}`)).join('\n')}
+- Carta de vinhos: perguntar ao balcão
+
+## Sobremesas
+${DESSERTS.map((d) => `- ${d.name[pt]}: ${d.description[pt]}`).join('\n')}
+${SOUP.disponivel ? `\n## Sopa (só no inverno)\n- ${SOUP.name[pt]}. Disponível apenas no inverno.\n` : ''}
 ## Perguntas frequentes
 ${FAQ.map((f) => `### ${f.q[pt]}\n${f.a[pt]}`).join('\n\n')}
 `;

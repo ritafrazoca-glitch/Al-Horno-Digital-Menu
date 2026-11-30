@@ -17,7 +17,9 @@ from PIL import Image, ImageOps
 FOTOS = {
     'sabores':     ('IMG_4913.jpg', (4, 3), 0.50, 0.58, 1.0, (640, 1024)),
     'menus':       ('Gemini_Generated_Image_qpseeiqpseeiqpse.jpeg', (4, 3), 0.50, 0.50, 1.0, (640, 1024)),
-    'bebidas':     ('Gemini_Generated_Image_q25kmhq25kmhq25k.jpeg', (4, 3), 0.50, 0.62, 1.0, (640, 1024)),
+    # bebidas.png tem cantos arredondados e sombra na própria imagem: usa-se só a parte opaca
+    'bebidas':     ('bebidas.png', (4, 3), 0.50, 0.63, 1.0, (640, 1024)),
+    'bebidas-retrato': ('bebidas.png', (4, 5), 0.50, 0.55, 1.0, (640, 1024)),
     'chimichurri': ('Gemini_Generated_Image_yo4ujryo4ujryo4u.jpeg', (4, 5), 0.50, 0.50, 1.0, (640, 1024)),
     'eventos':     ('IMG_4908.jpg', (4, 3), 0.50, 0.45, 1.0, (640, 1024, 1600)),
     # página dos sabores: foto fixa ao lado da lista e fotos largas entre os grupos
@@ -32,6 +34,8 @@ FOTOS = {
 # vazias e se converte para WebP com transparência, em vários tamanhos.
 RECORTES = {
     'tabua': ('tabua_recorte.png', (640, 1024, 1600)),
+    'crepe': ('crepe.png', (480, 800, 1200)),
+    'sopa': ('sopa.png', (480, 800, 1200)),
 }
 
 # Imagem de partilha (WhatsApp, Facebook, etc.): JPG 1200x630 em public/og-image.jpg
@@ -55,7 +59,12 @@ def main(src):
     for name, (file, ratio, cx, cy, zoom, widths) in FOTOS.items():
         im = Image.open(os.path.join(src, file))
         icc = im.info.get('icc_profile')
-        im = ImageOps.exif_transpose(im).convert('RGB')
+        im = ImageOps.exif_transpose(im)
+        if 'A' in im.getbands():
+            # foto com transparência nas margens (cantos, sombra): fica só a parte totalmente opaca
+            left, top, right, bottom = im.getchannel('A').point(lambda v: 255 if v >= 250 else 0).getbbox()
+            im = im.crop((left + 8, top + 8, right - 8, bottom - 8))
+        im = im.convert('RGB')
         im = crop(im, ratio, cx, cy, zoom)
         for width in widths:
             if width > im.width:

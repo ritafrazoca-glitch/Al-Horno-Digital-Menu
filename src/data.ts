@@ -307,10 +307,64 @@ export const EXTRAS: ExtraItem[] = [
   }
 ];
 
+/* ----------------------------------------------------------------------------
+ * Sobremesas e sopa. Sem preços: o site não mostra preços (`price` fica vazio).
+ * -------------------------------------------------------------------------- */
+export interface SideItem {
+  id: string;
+  name: { [key in Language]: string };
+  description: { [key in Language]: string };
+  /** Recorte com fundo transparente em public/img (gerado por scripts/fotos.py). */
+  photo: string;
+  /** Preço: não se publica (fica vazio). */
+  price?: number;
+}
+
+export const DESSERTS: SideItem[] = [
+  {
+    id: 'crepe',
+    name: { pt: 'Crepe com gelado', en: 'Crêpe with ice cream', es: 'Crepe con helado' },
+    description: {
+      pt: 'Crepe de chocolate com gelado.',
+      en: 'Chocolate crêpe with ice cream.',
+      es: 'Crepe de chocolate con helado.',
+    },
+    photo: 'crepe',
+  },
+];
+
+/**
+ * Sopa do dia: só no inverno. Para a esconder no verão, mudar `disponivel` para false
+ * (desaparece do site, do JSON-LD e do llms.txt).
+ */
+export const SOUP: SideItem & { disponivel: boolean } = {
+  disponivel: true,
+  id: 'sopa',
+  name: {
+    pt: 'Sopa do dia: creme de legumes',
+    en: 'Soup of the day: cream of vegetable soup',
+    es: 'Sopa del día: crema de verduras',
+  },
+  description: {
+    pt: 'Só no inverno.',
+    en: 'Winter only.',
+    es: 'Solo en invierno.',
+  },
+  photo: 'sopa',
+};
+
 export const DRINKS: DrinkCategory[] = [
   {
     title: { pt: 'Águas e Sumos', en: 'Water and Juices', es: 'Aguas y Zumos' },
     items: [
+      {
+        id: 'sumos-naturais',
+        name: {
+          pt: 'Sumos naturais (Ananás, Manga e Morango)',
+          en: 'Fresh juices (Pineapple, Mango and Strawberry)',
+          es: 'Zumos naturales (Piña, Mango y Fresa)',
+        },
+      },
       { id: 'd1', name: { pt: 'Água 0,33cl', en: 'Mineral Water 0.33cl', es: 'Agua 0,33cl' } },
       { id: 'd2', name: { pt: 'Frize 0,25cl', en: 'Frize Sparkling Water 0.25cl', es: 'Frize con gas 0,25cl' } },
       { id: 'd3', name: { pt: 'Sumol (Maracujá, Ananás e Laranja)', en: 'Sumol (Passion Fruit, Pineapple, Orange)', es: 'Sumol (Maracuyá, Piña y Naranja)' } },
@@ -449,6 +503,10 @@ export const UI_TEXT = {
       es: "Tabla Al'Horno con cuatro empanadas, chimichurri y lima",
     } as T,
   },
+  desserts: { pt: 'Sobremesas', en: 'Desserts', es: 'Postres' } as T,
+  soupTitle: { pt: 'Sopa', en: 'Soup', es: 'Sopa' } as T,
+  winter: { pt: 'Inverno', en: 'Winter', es: 'Invierno' } as T,
+  alsoEyebrow: { pt: 'Para acompanhar', en: 'On the side', es: 'Para acompañar' } as T,
   faqTitle: { pt: 'Perguntas frequentes', en: 'Frequently asked questions', es: 'Preguntas frecuentes' } as T,
   menuEyebrow: { pt: 'O menu', en: 'The menu', es: 'El menú' } as T,
   chimichurri: {
@@ -467,7 +525,7 @@ export const UI_TEXT = {
   photoAlt: {
     empanadas: { pt: 'Empanada aberta com recheio de carne', en: 'Empanada cut open with meat filling', es: 'Empanada abierta con relleno de carne' } as T,
     menus: { pt: 'Empanadas numa caixa de take-away com chimichurri', en: 'Empanadas in a takeaway box with chimichurri', es: 'Empanadas en una caja para llevar con chimichurri' } as T,
-    drinks: { pt: 'Copo de vinho tinto e empanadas numa mesa ao ar livre', en: 'Glass of red wine and empanadas on an outdoor table', es: 'Copa de vino tinto y empanadas en una mesa al aire libre' } as T,
+    drinks: { pt: 'Sumo natural, chimichurri e empanada numa esplanada', en: 'Fresh juice, chimichurri and an empanada on a terrace', es: 'Zumo natural, chimichurri y una empanada en una terraza' } as T,
     events: { pt: 'Grupo à mesa a partilhar empanadas', en: 'Group at the table sharing empanadas', es: 'Grupo en la mesa compartiendo empanadas' } as T,
   },
   home: {
@@ -478,9 +536,9 @@ export const UI_TEXT = {
     }),
     varieties: (n: number): T => ({ pt: `${n} variedades`, en: `${n} varieties`, es: `${n} variedades` }),
     drinksDesc: {
-      pt: 'Águas, sumos, refrigerantes, cervejas e carta de vinhos.',
-      en: 'Water, juices, soft drinks, beers and wine list.',
-      es: 'Aguas, zumos, refrescos, cervezas y carta de vinos.',
+      pt: 'Sumos naturais, águas, refrigerantes, cervejas e carta de vinhos.',
+      en: 'Fresh juices, water, soft drinks, beers and wine list.',
+      es: 'Zumos naturales, aguas, refrescos, cervezas y carta de vinos.',
     } as T,
     menusDesc: {
       pt: 'Menus de 3, 6 e 12 empanadas com bebidas, para partilhar.',

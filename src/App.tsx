@@ -1,8 +1,9 @@
-import React, { useEffect, useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { ArrowLeft, ArrowRight, ArrowUpRight, Check, Copy, Flame, Home, PartyPopper, Plus, Search, Utensils, X } from 'lucide-react';
 import {
   ALLERGENS,
   CONTACT,
+  DESSERTS,
   DRINKS,
   EMPANADAS,
   EXTRAS,
@@ -12,6 +13,8 @@ import {
   FLAVOUR_GROUPS,
   Language,
   MENUS,
+  SOUP,
+  SideItem,
   UI_TEXT,
   groupOf,
 } from './data';
@@ -39,7 +42,8 @@ const PHOTOS = {
   sabores: { widths: [640, 1024], ratio: [4, 3] },
   'sabores-retrato': { widths: [640, 1024], ratio: [4, 5] },
   menus: { widths: [640, 1024], ratio: [4, 3] },
-  bebidas: { widths: [640, 1024], ratio: [4, 3] },
+  bebidas: { widths: [640], ratio: [4, 3] },
+  'bebidas-retrato': { widths: [640], ratio: [4, 5] },
   chimichurri: { widths: [640, 1024], ratio: [4, 5] },
   eventos: { widths: [640, 1024, 1600], ratio: [4, 3] },
   tabuleiro: { widths: [640, 1024, 1600], ratio: [16, 9] },
@@ -291,6 +295,7 @@ function HomeView({ lang }: { lang: Language }) {
       </section>
 
       <ChimichurriFeature lang={lang} />
+      <SidesShowcase lang={lang} />
       <EventsSection lang={lang} />
       <FaqSection lang={lang} />
     </>
@@ -372,6 +377,76 @@ function ChimichurriFeature({ lang }: { lang: Language }) {
           <p className="text-lg leading-relaxed text-creme/90 mt-5">{chimi.description[lang]}</p>
           <p className="text-[15px] text-creme/70 mt-3">{UI_TEXT.chimichurri.note[lang]}</p>
         </div>
+      </div>
+    </section>
+  );
+}
+
+/** Mostra um recorte com uma entrada subtil quando chega ao ecrã. Sem JavaScript, fica simplesmente visível. */
+function Reveal({ children, className }: { children: React.ReactNode; className?: string }) {
+  const ref = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    const el = ref.current;
+    if (!el || !('IntersectionObserver' in window)) return;
+    el.classList.add('reveal');
+    const io = new IntersectionObserver(
+      ([entry]) => {
+        if (entry.isIntersecting) {
+          el.classList.add('is-visible');
+          io.disconnect();
+        }
+      },
+      { threshold: 0.2 },
+    );
+    io.observe(el);
+    return () => io.disconnect();
+  }, []);
+  return (
+    <div ref={ref} className={className}>
+      {children}
+    </div>
+  );
+}
+
+/** Sopa do dia (só no inverno, ver SOUP.disponivel em data.ts) e sobremesas, com recortes sobre o fundo creme. */
+function SidesShowcase({ lang }: { lang: Language }) {
+  const items: { heading: string; item: SideItem; tag?: string }[] = [
+    ...(SOUP.disponivel ? [{ heading: UI_TEXT.soupTitle[lang], item: SOUP, tag: UI_TEXT.winter[lang] }] : []),
+    ...DESSERTS.map((item) => ({ heading: UI_TEXT.desserts[lang], item })),
+  ];
+  if (items.length === 0) return null;
+  return (
+    <section id="sobremesas" aria-labelledby="extras-titulo" className={cn(WRAP, 'py-16 lg:py-24')}>
+      <Eyebrow className="text-center">
+        <span id="extras-titulo">{UI_TEXT.alsoEyebrow[lang]}</span>
+      </Eyebrow>
+      <div className="mt-10 grid gap-16 md:grid-cols-2 md:gap-10">
+        {items.map(({ heading, item, tag }) => (
+          <article key={item.id} className="text-center">
+            {/* mesma altura para os dois recortes: ficam com o mesmo tamanho relativo e as legendas alinhadas */}
+            <Reveal className="h-60 sm:h-64 lg:h-72 flex items-end justify-center">
+              <img
+                className="cutout max-h-full w-auto max-w-[85%]"
+                src={`/img/${item.photo}-800.webp`}
+                srcSet={`/img/${item.photo}-480.webp 480w, /img/${item.photo}-800.webp 800w, /img/${item.photo}-1200.webp 1200w`}
+                sizes="(min-width: 768px) 340px, 85vw"
+                width={800}
+                height={item.photo === 'sopa' ? 692 : 843}
+                alt={item.name[lang]}
+                loading="lazy"
+                decoding="async"
+              />
+            </Reveal>
+            <p className="mt-8 flex items-center justify-center gap-2 text-xs font-semibold uppercase tracking-[0.18em] text-cinza">
+              {heading}
+              {tag && (
+                <span className="px-2 py-0.5 rounded-full border border-azeitona/40 text-azeitona tracking-[0.14em]">{tag}</span>
+              )}
+            </p>
+            <h2 className="font-display text-3xl lg:text-4xl text-preto mt-3 text-balance">{item.name[lang]}</h2>
+            <p className="text-cinza mt-2">{item.description[lang]}</p>
+          </article>
+        ))}
       </div>
     </section>
   );
@@ -721,10 +796,10 @@ function DrinksSection({ lang }: { lang: Language }) {
     <section id={DRINKS_ID} aria-labelledby="bebidas-titulo" className="border-t border-linha">
       <div className={cn(WRAP, 'py-16 lg:py-24 grid lg:grid-cols-2 gap-10 lg:gap-16 items-start')}>
         <Photo
-          name="bebidas"
+          name="bebidas-retrato"
           alt={UI_TEXT.photoAlt.drinks[lang]}
           sizes="(min-width: 1024px) 50vw, 100vw"
-          className="lg:sticky lg:top-24"
+          className="lg:sticky lg:top-24 w-full max-w-md mx-auto lg:max-w-none"
         />
         <div>
           <h2 id="bebidas-titulo" className="font-display text-4xl lg:text-5xl text-preto">
@@ -799,6 +874,7 @@ function MenusView({ lang }: { lang: Language }) {
         </div>
       </div>
       <DrinksSection lang={lang} />
+      <SidesShowcase lang={lang} />
     </>
   );
 }
