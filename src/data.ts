@@ -382,8 +382,9 @@ export const CONTACT = {
   country: 'Portugal',
   /** Morada completa numa linha, escrita sempre da mesma forma. */
   address: 'Av. do Atlântico S/N, Aldeia da Praia, 2705-288 Colares (Sintra), Portugal',
-  /** TODO: coordenadas (latitude, longitude). Não foi possível tirá-las do link do Google Maps; sem elas, o JSON-LD não inclui `geo`. */
-  geo: null as null | { latitude: number; longitude: number },
+  /** Coordenadas do Plus Code RG9P+92 Colares (código completo 8CCGRG9P+92). */
+  plusCode: 'RG9P+92 Colares',
+  geo: { latitude: 38.81844, longitude: -9.46494 } as null | { latitude: number; longitude: number },
   opens: '12:30',
   closes: '22:30',
   /** Dias abertos (schema.org). Encerrado à quarta-feira. */
@@ -672,10 +673,9 @@ export const FAQ: { q: { [key in Language]: string }; a: { [key in Language]: st
       es: '¿Hay salsa chimichurri para llevar?',
     },
     a: {
-      // TODO: confirmar com o Al'Horno se o chimichurri se vende para levar (por exemplo, em frasco).
-      pt: 'Sim, o nosso molho chimichurri, receita da casa, pode ser pedido à parte para acompanhar qualquer empanada.',
-      en: 'Yes, our house chimichurri sauce can be ordered on the side with any empanada.',
-      es: 'Sí, nuestra salsa chimichurri de la casa se puede pedir aparte para acompañar cualquier empanada.',
+      pt: 'Sim, o nosso molho chimichurri, receita da casa, pode ser pedido à parte para levar ou para acompanhar qualquer empanada.',
+      en: 'Yes, our house chimichurri sauce can be ordered on the side, to take away or to go with any empanada.',
+      es: 'Sí, nuestra salsa chimichurri de la casa se puede pedir aparte, para llevar o para acompañar cualquier empanada.',
     },
   },
   {

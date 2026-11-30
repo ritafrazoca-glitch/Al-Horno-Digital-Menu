@@ -262,6 +262,7 @@ export function buildLlmsTxt(): string {
 - Instagram: ${CONTACT.instagramHandle} (${CONTACT.instagramUrl})
 - Entregas: Uber Eats, loja "${CONTACT.uberEatsStore}" (${UBER_URL})
 - Google Maps: ${CONTACT.mapsUrl}
+- Plus Code: ${CONTACT.plusCode}${CONTACT.geo ? ` (${CONTACT.geo.latitude}, ${CONTACT.geo.longitude})` : ''}
 - Encomendas para eventos: pedido de orçamento por e-mail (${CONTACT.email}), indicando data, número de pessoas e local
 - Cães: permitidos no interior
 - Telefone: não há telefone público
