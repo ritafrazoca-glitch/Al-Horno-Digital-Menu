@@ -4,7 +4,7 @@
  * serem sempre iguais no site, no JSON-LD e no llms.txt.
  */
 import { CONTACT, DRINKS, EMPANADAS, EXTRAS, FAQ, FLAVOUR_GROUPS, Language, MENUS, UI_TEXT, groupOf } from './data';
-import { ALL_ROUTES, LANGUAGES, View, pathFor } from './routes';
+import { ALL_ROUTES, DRINKS_ID, LANGUAGES, View, pathFor } from './routes';
 
 const SITE = CONTACT.siteUrl;
 const N = EMPANADAS.length;
@@ -43,26 +43,14 @@ const META: Record<View, { title: L; description: L }> = {
   },
   menus: {
     title: {
-      pt: "Menus de 3, 6 e 12 empanadas | Al'Horno, Sintra",
-      en: "Combos of 3, 6 and 12 empanadas | Al'Horno, Sintra",
-      es: "Menús de 3, 6 y 12 empanadas | Al'Horno, Sintra",
+      pt: "Menus de 3, 6 e 12 empanadas e bebidas | Al'Horno, Sintra",
+      en: "Combos of 3, 6 and 12 empanadas and drinks | Al'Horno, Sintra",
+      es: "Menús de 3, 6 y 12 empanadas y bebidas | Al'Horno, Sintra",
     },
     description: {
-      pt: "Menus para partilhar no Al'Horno, na Aldeia da Praia (Sintra): 3 empanadas e 1 bebida, 6 empanadas e 2 bebidas ou 12 empanadas e 4 bebidas. Também no Uber Eats.",
-      en: "Combos to share at Al'Horno in Aldeia da Praia (Sintra): 3 empanadas and 1 drink, 6 empanadas and 2 drinks or 12 empanadas and 4 drinks. Also on Uber Eats.",
-      es: "Menús para compartir en Al'Horno, en Aldeia da Praia (Sintra): 3 empanadas y 1 bebida, 6 empanadas y 2 bebidas o 12 empanadas y 4 bebidas. También en Uber Eats.",
-    },
-  },
-  drinks: {
-    title: {
-      pt: "Bebidas | Al'Horno Empanadas, Aldeia da Praia",
-      en: "Drinks | Al'Horno Empanadas, Aldeia da Praia",
-      es: "Bebidas | Al'Horno Empanadas, Aldeia da Praia",
-    },
-    description: {
-      pt: "Bebidas para acompanhar as empanadas no Al'Horno, na Aldeia da Praia (Sintra): águas, sumos, refrigerantes, cervejas, sidra e carta de vinhos.",
-      en: "Drinks to go with your empanadas at Al'Horno in Aldeia da Praia (Sintra): water, juices, soft drinks, beers, cider and a wine list.",
-      es: "Bebidas para acompañar las empanadas en Al'Horno, en Aldeia da Praia (Sintra): aguas, zumos, refrescos, cervezas, sidra y carta de vinos.",
+      pt: "Menus para partilhar no Al'Horno, na Aldeia da Praia (Sintra): 3, 6 ou 12 empanadas com bebidas. E as bebidas: águas, sumos, refrigerantes, cervejas, sidra e carta de vinhos. Também no Uber Eats.",
+      en: "Combos to share at Al'Horno in Aldeia da Praia (Sintra): 3, 6 or 12 empanadas with drinks. Plus the drinks: water, juices, soft drinks, beers, cider and a wine list. Also on Uber Eats.",
+      es: "Menús para compartir en Al'Horno, en Aldeia da Praia (Sintra): 3, 6 o 12 empanadas con bebidas. Y las bebidas: aguas, zumos, refrescos, cervezas, sidra y carta de vinos. También en Uber Eats.",
     },
   },
 };
@@ -109,7 +97,7 @@ export function restaurantJsonLd(lang: Language) {
     name: CONTACT.name,
     url: absoluteUrl('home', lang),
     logo: `${SITE}/logo.png`,
-    image: [OG_IMAGE, `${SITE}/img/hero-1600.webp`],
+    image: [OG_IMAGE, `${SITE}/img/tabua-1600.webp`],
     description: META.home.description[lang],
     slogan: UI_TEXT.hero.title[lang],
     servesCuisine: CUISINE[lang],
@@ -156,7 +144,7 @@ export function restaurantJsonLd(lang: Language) {
         ...DRINKS.map((c) => ({
           '@type': 'MenuSection',
           name: c.title[lang],
-          url: absoluteUrl('drinks', lang),
+          url: `${absoluteUrl('menus', lang)}#${DRINKS_ID}`,
           hasMenuItem: c.items.map((d) => menuItem(d.name[lang])),
         })),
       ],
@@ -191,7 +179,7 @@ export function buildHead(view: View, lang: Language): string {
     .join('\n    ');
   const preloadHero =
     view === 'home'
-      ? `<link rel="preload" as="image" type="image/webp" imagesrcset="/img/hero-640.webp 640w, /img/hero-1024.webp 1024w, /img/hero-1600.webp 1600w" imagesizes="(min-width: 1024px) 55vw, 100vw" />`
+      ? `<link rel="preload" as="image" type="image/webp" fetchpriority="high" imagesrcset="/img/tabua-640.webp 640w, /img/tabua-1024.webp 1024w, /img/tabua-1600.webp 1600w" imagesizes="(min-width: 1024px) 640px, 92vw" />`
       : '';
 
   return [
@@ -270,8 +258,7 @@ export function buildLlmsTxt(): string {
 ## Páginas
 - [Início](${absoluteUrl('home', pt)}): apresentação, chimichurri, eventos e perguntas frequentes
 - [Empanadas](${absoluteUrl('empanadas', pt)}): os ${N} sabores, com descrição e alergénios
-- [Menus](${absoluteUrl('menus', pt)}): menus de 3, 6 e 12 empanadas com bebidas
-- [Bebidas](${absoluteUrl('drinks', pt)}): águas, sumos, refrigerantes, cervejas e carta de vinhos
+- [Menus e bebidas](${absoluteUrl('menus', pt)}): menus de 3, 6 e 12 empanadas com bebidas; águas, sumos, refrigerantes, cervejas, sidra e carta de vinhos
 - English: ${absoluteUrl('home', 'en')}
 - Español: ${absoluteUrl('home', 'es')}
 

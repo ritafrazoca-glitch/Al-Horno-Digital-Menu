@@ -79,6 +79,66 @@
 .zoom-img img { transition: transform 0.6s cubic-bezier(.2,.7,.2,1); }
 .group:hover .zoom-img img { transform: scale(1.03); }
 
+/* ------------------------------------------------------------------
+ * Hero: título enorme + tábua recortada pousada por cima (capa de revista)
+ * A tábua usa unidades "em" do título, para a sobreposição ficar igual
+ * em qualquer largura: cobre só o terço de baixo das letras da última linha.
+ * ------------------------------------------------------------------ */
+.hero-comp {
+  font-size: clamp(3rem, 14.2vw, 7rem);
+}
+.hero-title {
+  font-size: 1em;
+  line-height: 0.92;
+  letter-spacing: -0.025em;
+  font-weight: 400;
+  text-align: center;
+  text-wrap: balance;
+  animation: hero-title 0.3s ease-out both;
+}
+
+.hero-board {
+  --r: 0deg;
+  --shadow: drop-shadow(0 22px 20px rgb(17 17 17 / 0.26)) drop-shadow(0 5px 7px rgb(17 17 17 / 0.18));
+  position: relative;
+  z-index: 1;
+  display: block;
+  height: auto;
+  width: 94%;
+  margin: -0.41em auto 0;
+  transform: rotate(var(--r));
+  transform-origin: 50% 65%;
+  filter: var(--shadow);
+  animation: board-drop 0.8s cubic-bezier(0.2, 0.75, 0.25, 1) 0.15s both;
+  will-change: transform;
+}
+
+@media (min-width: 1024px) {
+  .hero-comp { font-size: clamp(5rem, 8.4vw, 7.75rem); }
+  .hero-board { width: 58%; margin-top: -0.43em; }
+}
+
+.hero-after { animation: fade-in 0.45s ease-out 0.8s both; }
+
+@keyframes hero-title {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+@keyframes board-drop {
+  0% {
+    opacity: 0;
+    transform: translate3d(0, -40%, 0) rotate(calc(var(--r) - 7deg)) scale(1.05);
+    filter: drop-shadow(0 70px 40px rgb(17 17 17 / 0)) drop-shadow(0 20px 10px rgb(17 17 17 / 0));
+  }
+  45% { opacity: 1; }
+  70% {
+    transform: translate3d(0, 2.5%, 0) rotate(calc(var(--r) + 0.6deg)) scale(0.995);
+    filter: drop-shadow(0 14px 14px rgb(17 17 17 / 0.3)) drop-shadow(0 3px 5px rgb(17 17 17 / 0.2));
+  }
+  86% { transform: translate3d(0, -0.8%, 0) rotate(var(--r)) scale(1); }
+  100% { opacity: 1; transform: rotate(var(--r)); filter: var(--shadow); }
+}
+
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after {
     animation-duration: 0.01ms !important;

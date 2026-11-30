@@ -1,4 +1,9 @@
 {
   "cleanUrls": true,
-  "trailingSlash": false
+  "trailingSlash": false,
+  "redirects": [
+    { "source": "/bebidas", "destination": "/menus#bebidas", "permanent": true },
+    { "source": "/en/drinks", "destination": "/en/menus#bebidas", "permanent": true },
+    { "source": "/es/bebidas", "destination": "/es/menus#bebidas", "permanent": true }
+  ]
 }

@@ -15,7 +15,6 @@ from PIL import Image, ImageOps
 # nome: (ficheiro original, proporção (l, a), centro x, centro y, zoom, larguras)
 # centro em fração da imagem (0–1); zoom 1 = o maior recorte possível com essa proporção.
 FOTOS = {
-    'hero':        ('nova.JPG', (4, 3), 0.53, 0.55, 1.32, (640, 1024, 1600)),
     'sabores':     ('IMG_4913.jpg', (4, 3), 0.50, 0.58, 1.0, (640, 1024)),
     'menus':       ('Gemini_Generated_Image_qpseeiqpseeiqpse.jpeg', (4, 3), 0.50, 0.50, 1.0, (640, 1024)),
     'bebidas':     ('Gemini_Generated_Image_q25kmhq25kmhq25k.jpeg', (4, 3), 0.50, 0.62, 1.0, (640, 1024)),
@@ -27,6 +26,12 @@ FOTOS = {
     'vapor':       ('IMG_4909.jpg', (16, 9), 0.50, 0.62, 1.0, (640, 1024, 1600)),
     'ingredientes': ('IMG_4916.jpg', (16, 9), 0.50, 0.50, 1.0, (640, 1024, 1600)),
     # foto de um sabor (opcional): 'sabor-T': ('ficheiro.jpg', (4, 3), 0.5, 0.5, 1.0, (320, 640)),
+}
+
+# Recortes com fundo transparente (feitos à mão, fora deste script): só se tiram as margens
+# vazias e se converte para WebP com transparência, em vários tamanhos.
+RECORTES = {
+    'tabua': ('tabua_recorte.png', (640, 1024, 1600)),
 }
 
 # Imagem de partilha (WhatsApp, Facebook, etc.): JPG 1200x630 em public/og-image.jpg
@@ -62,6 +67,18 @@ def main(src):
             print(f'{path}  {width}x{height}  {os.path.getsize(path) // 1024} KB')
 
 
+def recortes(src):
+    for name, (file, widths) in RECORTES.items():
+        im = Image.open(os.path.join(src, file)).convert('RGBA')
+        im = im.crop(im.getchannel('A').getbbox())
+        for width in widths:
+            height = round(width * im.height / im.width)
+            out = im.resize((width, height), Image.LANCZOS)
+            path = os.path.join(OUT, f'{name}-{width}.webp')
+            out.save(path, 'WEBP', quality=82, alpha_quality=90, method=6)
+            print(f'{path}  {width}x{height}  {os.path.getsize(path) // 1024} KB')
+
+
 def og_image(src):
     file, cx, cy, zoom = OG
     im = Image.open(os.path.join(src, file))
@@ -74,4 +91,5 @@ def og_image(src):
 
 if __name__ == '__main__':
     main(sys.argv[1])
+    recortes(sys.argv[1])
     og_image(sys.argv[1])

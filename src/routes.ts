@@ -1,19 +1,20 @@
 import type { Language } from './data';
 
-export type View = 'home' | 'empanadas' | 'menus' | 'drinks';
+export type View = 'home' | 'empanadas' | 'menus';
 
 export const LANGUAGES: Language[] = ['pt', 'en', 'es'];
-export const VIEWS: View[] = ['home', 'empanadas', 'menus', 'drinks'];
+export const VIEWS: View[] = ['home', 'empanadas', 'menus'];
 
 /** Endereço de cada página em cada idioma. O português fica na raiz; inglês e espanhol em /en e /es. */
 const SLUGS: Record<View, Record<Language, string>> = {
   home: { pt: '', en: '', es: '' },
   empanadas: { pt: 'empanadas', en: 'empanadas', es: 'empanadas' },
   menus: { pt: 'menus', en: 'menus', es: 'menus' },
-  drinks: { pt: 'bebidas', en: 'drinks', es: 'bebidas' },
 };
 
 export const EVENTS_ID = 'eventos';
+/** As bebidas são uma secção da página Menus (as antigas /bebidas redirecionam para aqui, ver vercel.json). */
+export const DRINKS_ID = 'bebidas';
 
 export function pathFor(view: View, lang: Language): string {
   const parts = [lang === 'pt' ? '' : lang, SLUGS[view][lang]].filter(Boolean);

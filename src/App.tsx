@@ -1,5 +1,5 @@
 import React, { useEffect, useMemo, useState } from 'react';
-import { ArrowLeft, ArrowRight, ArrowUpRight, Beer, Check, Copy, Flame, Home, Plus, Search, Utensils, X } from 'lucide-react';
+import { ArrowLeft, ArrowRight, ArrowUpRight, Check, Copy, Flame, Home, PartyPopper, Plus, Search, Utensils, X } from 'lucide-react';
 import {
   ALLERGENS,
   CONTACT,
@@ -15,7 +15,8 @@ import {
   UI_TEXT,
   groupOf,
 } from './data';
-import { EVENTS_ID, View, pathFor } from './routes';
+import { DRINKS_ID, EVENTS_ID, View, pathFor } from './routes';
+import { trackEvent } from './analytics';
 import { cn } from './lib/utils';
 
 type Filter = 'all' | 'classicas' | 'premium' | 'veg';
@@ -35,7 +36,6 @@ const WRAP = 'max-w-6xl mx-auto px-5 sm:px-8';
 
 /** Fotos disponíveis em public/img (geradas por scripts/fotos.py). */
 const PHOTOS = {
-  hero: { widths: [640, 1024, 1600], ratio: [4, 3] },
   sabores: { widths: [640, 1024], ratio: [4, 3] },
   'sabores-retrato': { widths: [640, 1024], ratio: [4, 5] },
   menus: { widths: [640, 1024], ratio: [4, 3] },
@@ -72,10 +72,9 @@ export default function App({ lang, view }: { lang: Language; view: View }) {
     <div className="min-h-screen flex flex-col">
       <Header lang={lang} view={view} />
 
-      <main id="conteudo" tabIndex={-1} className="outline-none flex-1 w-full fade-in">
+      <main id="conteudo" tabIndex={-1} className={cn('outline-none flex-1 w-full', view !== 'home' && 'fade-in')}>
         {view === 'home' && <HomeView lang={lang} />}
         {view === 'empanadas' && <EmpanadasView lang={lang} />}
-        {view === 'drinks' && <DrinksView lang={lang} />}
         {view === 'menus' && <MenusView lang={lang} />}
       </main>
 
@@ -148,7 +147,6 @@ function Header({ lang, view }: { lang: Language; view: View }) {
   const links: { href: string; label: string; active: boolean }[] = [
     { href: pathFor('empanadas', lang), label: UI_TEXT.sections.empanadas[lang], active: view === 'empanadas' },
     { href: pathFor('menus', lang), label: UI_TEXT.sections.menus[lang], active: view === 'menus' },
-    { href: pathFor('drinks', lang), label: UI_TEXT.sections.drinks[lang], active: view === 'drinks' },
     { href: `${pathFor('home', lang)}#${EVENTS_ID}`, label: UI_TEXT.sections.events[lang], active: false },
   ];
 
@@ -204,7 +202,10 @@ function Header({ lang, view }: { lang: Language; view: View }) {
                   href={pathFor(view, l.code)}
                   hrefLang={l.code === 'pt' ? 'pt-PT' : l.code}
                   lang={l.code}
-                  onClick={() => rememberLang(l.code)}
+                  onClick={() => {
+                    rememberLang(l.code);
+                    if (l.code !== lang) trackEvent('Mudar idioma', { de: lang, para: l.code });
+                  }}
                   aria-current={lang === l.code ? 'true' : undefined}
                   aria-label={l.name}
                   className={cn(
@@ -223,6 +224,7 @@ function Header({ lang, view }: { lang: Language; view: View }) {
             href={CONTACT.uberEatsUrl}
             target="_blank"
             rel="noopener noreferrer"
+            onClick={() => trackEvent('Uber Eats', { local: 'topo' })}
             className="press hidden lg:inline-flex items-center gap-1.5 h-10 px-5 rounded-full bg-preto text-papel text-sm font-semibold hover:bg-bordeaux"
           >
             Uber Eats
@@ -256,69 +258,16 @@ function HomeView({ lang }: { lang: Language }) {
       text: UI_TEXT.home.menusDesc[lang],
     },
     {
-      href: pathFor('drinks', lang),
+      href: `${pathFor('menus', lang)}#${DRINKS_ID}`,
       photo: 'bebidas',
       alt: UI_TEXT.photoAlt.drinks[lang],
       title: UI_TEXT.sections.drinks[lang],
       text: UI_TEXT.home.drinksDesc[lang],
     },
   ];
-  const subtitle = UI_TEXT.hero.text[lang];
-
   return (
     <>
-      {/* Hero */}
-      <section className="lg:pt-6">
-        <div className="lg:max-w-6xl lg:mx-auto lg:px-8 grid lg:grid-cols-[5fr_6fr] lg:gap-16 items-center">
-          <Photo
-            name="hero"
-            eager
-            alt={UI_TEXT.hero.heroAlt[lang]}
-            sizes="(min-width: 1024px) 55vw, 100vw"
-            className="rounded-none max-h-[30vh] sm:max-h-none w-full lg:rounded-2xl lg:order-last"
-          />
-          <div className="px-5 sm:px-8 lg:px-0 pt-6 pb-14 lg:py-16 text-center lg:text-left">
-            <picture>
-              <source srcSet="/logo.webp" type="image/webp" />
-              <img
-                src="/logo.png"
-                alt="Al'Horno Empanadas"
-                width={240}
-                height={136}
-                className="mx-auto lg:mx-0 w-16 sm:w-20 lg:w-28 h-auto"
-              />
-            </picture>
-            <h1 className="font-display text-[2.25rem] leading-[1.05] sm:text-5xl lg:text-6xl text-preto mt-4 lg:mt-8 text-balance">
-              {UI_TEXT.hero.title[lang]}
-            </h1>
-            {subtitle && (
-              <p className="text-[15px] sm:text-lg text-cinza leading-relaxed mt-3 sm:mt-4 max-w-md mx-auto lg:mx-0">{subtitle}</p>
-            )}
-            <div className="grid grid-cols-2 sm:flex gap-3 mt-6 sm:mt-7 justify-center lg:justify-start">
-              <a href={pathFor('empanadas', lang)} className={cn(BTN_PRIMARY, 'px-4 sm:px-6')}>
-                {UI_TEXT.hero.seeFlavours[lang]}
-                <ArrowRight size={18} aria-hidden="true" />
-              </a>
-              <a href={CONTACT.uberEatsUrl} target="_blank" rel="noopener noreferrer" className={cn(BTN_SECONDARY, 'px-4 sm:px-6')}>
-                <span className="sm:hidden" aria-hidden="true">
-                  Uber Eats
-                </span>
-                <span className="sr-only sm:not-sr-only">{UI_TEXT.ubereats.title[lang]}</span>
-                <ArrowUpRight size={18} aria-hidden="true" />
-                <NewWindow lang={lang} />
-              </a>
-            </div>
-            <p className="mt-5 text-sm text-cinza flex flex-wrap items-center justify-center lg:justify-start gap-x-2 gap-y-1">
-              <span>{UI_TEXT.ubereats.store[lang]}</span>
-              <span aria-hidden="true">·</span>
-              <span className="inline-flex items-center gap-1.5 text-bordeaux font-medium">
-                <span className="w-1.5 h-1.5 rounded-full bg-mostarda" aria-hidden="true" />
-                {UI_TEXT.closed.short[lang]}
-              </span>
-            </p>
-          </div>
-        </div>
-      </section>
+      <HeroComposition lang={lang} />
 
       {/* O menu */}
       <section aria-labelledby="menu-titulo" className={cn(WRAP, 'pb-16 lg:py-20')}>
@@ -345,6 +294,61 @@ function HomeView({ lang }: { lang: Language }) {
       <EventsSection lang={lang} />
       <FaqSection lang={lang} />
     </>
+  );
+}
+
+/**
+ * Hero em forma de capa: título enorme (texto real, h1) com a tábua recortada pousada por cima.
+ * A tábua cobre só o terço de baixo da última linha; a animação corre uma vez, só com CSS.
+ */
+function HeroComposition({ lang }: { lang: Language }) {
+  return (
+    <section className="hero overflow-hidden">
+      <div className={cn(WRAP, 'pt-8 sm:pt-12 lg:pt-14 pb-14 lg:pb-20')}>
+        <div className="hero-comp">
+          <h1 className="hero-title font-display text-preto">{UI_TEXT.hero.title[lang]}</h1>
+          <img
+            className="hero-board"
+            src="/img/tabua-1024.webp"
+            srcSet="/img/tabua-640.webp 640w, /img/tabua-1024.webp 1024w, /img/tabua-1600.webp 1600w"
+            sizes="(min-width: 1024px) 640px, 92vw"
+            width={1600}
+            height={750}
+            alt={UI_TEXT.hero.heroAlt[lang]}
+            loading="eager"
+            fetchPriority="high"
+            decoding="async"
+          />
+        </div>
+        <div className="hero-after mt-6 sm:mt-8 text-center">
+          <p className="text-base sm:text-lg text-cinza leading-relaxed">{UI_TEXT.hero.text[lang]}</p>
+          <div className="grid grid-cols-2 sm:flex sm:justify-center gap-3 mt-5">
+            <a href={pathFor('empanadas', lang)} className={cn(BTN_PRIMARY, 'px-4 sm:px-6')}>
+              {UI_TEXT.hero.seeFlavours[lang]}
+              <ArrowRight size={18} aria-hidden="true" />
+            </a>
+            <a
+              href={CONTACT.uberEatsUrl}
+              target="_blank"
+              rel="noopener noreferrer"
+              onClick={() => trackEvent('Uber Eats', { local: 'inicio' })}
+              className={cn(BTN_SECONDARY, 'px-4 sm:px-6')}
+            >
+              <span className="sm:hidden" aria-hidden="true">
+                Uber Eats
+              </span>
+              <span className="sr-only sm:not-sr-only">{UI_TEXT.ubereats.title[lang]}</span>
+              <ArrowUpRight size={18} aria-hidden="true" />
+              <NewWindow lang={lang} />
+            </a>
+          </div>
+          <p className="mt-4 text-sm inline-flex items-center gap-1.5 text-bordeaux font-medium">
+            <span className="w-1.5 h-1.5 rounded-full bg-mostarda" aria-hidden="true" />
+            {UI_TEXT.closed.short[lang]}
+          </p>
+        </div>
+      </div>
+    </section>
   );
 }
 
@@ -379,6 +383,7 @@ function EventsSection({ lang }: { lang: Language }) {
 
   const copyEmail = async () => {
     try {
+      trackEvent('Copiar e-mail', { local: 'eventos' });
       await navigator.clipboard.writeText(CONTACT.email);
       setCopied(true);
       setTimeout(() => setCopied(false), 2000);
@@ -398,7 +403,7 @@ function EventsSection({ lang }: { lang: Language }) {
           </h2>
           <p className="text-lg leading-relaxed text-cinza mt-5">{UI_TEXT.events.text[lang]}</p>
           <div className="flex flex-wrap items-center gap-x-5 gap-y-3 mt-7">
-            <a href={mailto} className={BTN_PRIMARY}>
+            <a href={mailto} onClick={() => trackEvent('Pedir orçamento', { local: 'eventos' })} className={BTN_PRIMARY}>
               {UI_TEXT.events.cta[lang]}
               <ArrowRight size={18} aria-hidden="true" />
             </a>
@@ -431,11 +436,20 @@ function withLinks(text: string, links: FaqLink[] | undefined, lang: Language): 
     const label = link.text[lang];
     const at = rest.indexOf(label);
     if (at < 0) continue;
+    const href = link.href(lang);
+    const event = href.startsWith('mailto:')
+      ? ('Pedir orçamento' as const)
+      : href.includes('ubereats.com')
+        ? ('Uber Eats' as const)
+        : href === CONTACT.mapsUrl
+          ? ('Google Maps' as const)
+          : null;
     parts.push(rest.slice(0, at));
     parts.push(
       <a
         key={label}
-        href={link.href(lang)}
+        href={href}
+        onClick={event ? () => trackEvent(event, { local: 'faq' }) : undefined}
         {...(link.external ? { target: '_blank', rel: 'noopener noreferrer' } : {})}
         className="text-preto font-medium underline decoration-bordeaux/40 underline-offset-4 hover:text-bordeaux hover:decoration-bordeaux"
       >
@@ -700,46 +714,48 @@ function FlavourItem({ emp, lang }: { emp: Empanada; lang: Language; key?: React
   );
 }
 
-/* ---------------------------------- Bebidas ---------------------------------- */
+/* ---------------------------------- Bebidas (secção da página Menus) ---------------------------------- */
 
-function DrinksView({ lang }: { lang: Language }) {
+function DrinksSection({ lang }: { lang: Language }) {
   return (
-    <div className={cn(WRAP, 'pt-10 lg:pt-16 pb-16 lg:pb-24 grid lg:grid-cols-2 gap-10 lg:gap-16 items-start')}>
-      <Photo
-        name="bebidas"
-        alt={UI_TEXT.photoAlt.drinks[lang]}
-        sizes="(min-width: 1024px) 50vw, 100vw"
-        className="lg:sticky lg:top-24 lg:order-last"
-      />
-      <div>
-        <h1 className="font-display text-4xl lg:text-6xl text-preto">{UI_TEXT.sections.drinks[lang]}</h1>
-        <div className="mt-10 space-y-10 stagger">
-          {DRINKS.map((category) => (
-            <section key={category.title.pt}>
-              <h2 className="font-sans text-xs font-semibold uppercase tracking-[0.18em] text-cinza">{category.title[lang]}</h2>
-              <ul className="mt-3 border-t border-linha divide-y divide-linha">
-                {category.items.map((drink) => (
-                  <li key={drink.id} className="py-3.5 flex items-baseline justify-between gap-4 text-base">
-                    <span>{drink.name[lang]}</span>
-                    {drink.premium && (
-                      <span className="text-[11px] font-semibold uppercase tracking-[0.14em] text-bordeaux shrink-0">
-                        {UI_TEXT.tags.special[lang]}
-                      </span>
-                    )}
-                  </li>
-                ))}
-              </ul>
-            </section>
-          ))}
-          <section aria-labelledby="vinhos-titulo">
-            <h2 id="vinhos-titulo" className="font-display text-2xl text-preto">
-              {UI_TEXT.wineNote.title[lang]}
-            </h2>
-            <p className="text-cinza leading-relaxed mt-2">{UI_TEXT.wineNote.description[lang]}</p>
-          </section>
+    <section id={DRINKS_ID} aria-labelledby="bebidas-titulo" className="border-t border-linha">
+      <div className={cn(WRAP, 'py-16 lg:py-24 grid lg:grid-cols-2 gap-10 lg:gap-16 items-start')}>
+        <Photo
+          name="bebidas"
+          alt={UI_TEXT.photoAlt.drinks[lang]}
+          sizes="(min-width: 1024px) 50vw, 100vw"
+          className="lg:sticky lg:top-24"
+        />
+        <div>
+          <h2 id="bebidas-titulo" className="font-display text-4xl lg:text-5xl text-preto">
+            {UI_TEXT.sections.drinks[lang]}
+          </h2>
+          <div className="mt-8 space-y-10">
+            {DRINKS.map((category) => (
+              <div key={category.title.pt}>
+                <h3 className="font-sans text-xs font-semibold uppercase tracking-[0.18em] text-cinza">{category.title[lang]}</h3>
+                <ul className="mt-3 border-t border-linha divide-y divide-linha">
+                  {category.items.map((drink) => (
+                    <li key={drink.id} className="py-3.5 flex items-baseline justify-between gap-4 text-base">
+                      <span>{drink.name[lang]}</span>
+                      {drink.premium && (
+                        <span className="text-[11px] font-semibold uppercase tracking-[0.14em] text-bordeaux shrink-0">
+                          {UI_TEXT.tags.special[lang]}
+                        </span>
+                      )}
+                    </li>
+                  ))}
+                </ul>
+              </div>
+            ))}
+            <div>
+              <h3 className="font-display text-2xl text-preto">{UI_TEXT.wineNote.title[lang]}</h3>
+              <p className="text-cinza leading-relaxed mt-2">{UI_TEXT.wineNote.description[lang]}</p>
+            </div>
+          </div>
         </div>
       </div>
-    </div>
+    </section>
   );
 }
 
@@ -747,31 +763,43 @@ function DrinksView({ lang }: { lang: Language }) {
 
 function MenusView({ lang }: { lang: Language }) {
   return (
-    <div className={cn(WRAP, 'pt-10 lg:pt-16 pb-16 lg:pb-24 grid lg:grid-cols-2 gap-10 lg:gap-16 items-center')}>
-      <Photo name="menus" alt={UI_TEXT.photoAlt.menus[lang]} sizes="(min-width: 1024px) 50vw, 100vw" className="lg:order-last" />
-      <div>
-        <h1 className="font-display text-4xl lg:text-6xl text-preto">{UI_TEXT.sections.menus[lang]}</h1>
-        <p className="text-cinza text-lg mt-2">{UI_TEXT.menusIntro[lang]}</p>
-        <ul className="mt-8 border-t border-linha divide-y divide-linha stagger">
-          {MENUS.map((menu) => (
-            <li key={menu.id} className="py-6 flex items-center gap-6">
-              <span className="font-display text-5xl text-bordeaux w-14 text-center shrink-0" aria-hidden="true">
-                {menu.capacity}
-              </span>
-              <div>
-                <h2 className="font-sans text-lg font-semibold text-preto">{menu.title[lang]}</h2>
-                <p className="text-cinza">{menu.details[lang]}</p>
-              </div>
-            </li>
-          ))}
-        </ul>
-        <a href={CONTACT.uberEatsUrl} target="_blank" rel="noopener noreferrer" className={cn(BTN_PRIMARY, 'mt-8')}>
-          {UI_TEXT.ubereats.title[lang]}
-          <ArrowUpRight size={18} aria-hidden="true" />
-          <NewWindow lang={lang} />
-        </a>
+    <>
+      <div className={cn(WRAP, 'pt-10 lg:pt-16 pb-16 lg:pb-24 grid lg:grid-cols-2 gap-10 lg:gap-16 items-center')}>
+        <Photo name="menus" alt={UI_TEXT.photoAlt.menus[lang]} sizes="(min-width: 1024px) 50vw, 100vw" className="lg:order-last" />
+        <div>
+          <h1 className="font-display text-4xl lg:text-6xl text-preto">{UI_TEXT.sections.menus[lang]}</h1>
+          <p className="text-cinza text-lg mt-2">{UI_TEXT.menusIntro[lang]}</p>
+          <ul className="mt-8 border-t border-linha divide-y divide-linha stagger">
+            {MENUS.map((menu) => (
+              <li key={menu.id} className="py-6 flex items-center gap-6">
+                <span className="font-display text-5xl text-bordeaux w-14 text-center shrink-0" aria-hidden="true">
+                  {menu.capacity}
+                </span>
+                <div>
+                  <h2 className="font-sans text-lg font-semibold text-preto">{menu.title[lang]}</h2>
+                  <p className="text-cinza">{menu.details[lang]}</p>
+                </div>
+              </li>
+            ))}
+          </ul>
+          <div className="mt-8 flex flex-wrap items-center gap-x-4 gap-y-2">
+            <a
+              href={CONTACT.uberEatsUrl}
+              target="_blank"
+              rel="noopener noreferrer"
+              onClick={() => trackEvent('Uber Eats', { local: 'menus' })}
+              className={BTN_PRIMARY}
+            >
+              {UI_TEXT.ubereats.title[lang]}
+              <ArrowUpRight size={18} aria-hidden="true" />
+              <NewWindow lang={lang} />
+            </a>
+            <span className="text-sm text-cinza">{UI_TEXT.ubereats.store[lang]}</span>
+          </div>
+        </div>
       </div>
-    </div>
+      <DrinksSection lang={lang} />
+    </>
   );
 }
 
@@ -791,7 +819,13 @@ function Footer({ lang }: { lang: Language }) {
         <div>
           <h2 className={heading}>{UI_TEXT.hours.address[lang]}</h2>
           <address className="not-italic mt-3 text-creme/85 leading-relaxed">
-            <a href={CONTACT.mapsUrl} target="_blank" rel="noopener noreferrer" className="hover:text-mostarda transition-colors">
+            <a
+              href={CONTACT.mapsUrl}
+              target="_blank"
+              rel="noopener noreferrer"
+              onClick={() => trackEvent('Google Maps', { local: 'rodape' })}
+              className="hover:text-mostarda transition-colors"
+            >
               {CONTACT.street}
               <br />
               {CONTACT.village}
@@ -832,8 +866,14 @@ function Footer({ lang }: { lang: Language }) {
               </a>
             </li>
             <li>
-              <a href={CONTACT.uberEatsUrl} target="_blank" rel="noopener noreferrer" className={linkClass}>
-                Uber Eats — “{CONTACT.uberEatsStore}”
+              <a
+                href={CONTACT.uberEatsUrl}
+                target="_blank"
+                rel="noopener noreferrer"
+                onClick={() => trackEvent('Uber Eats', { local: 'rodape' })}
+                className={linkClass}
+              >
+                Uber Eats — {UI_TEXT.ubereats.store[lang]}
                 <ArrowUpRight size={15} aria-hidden="true" />
                 <NewWindow lang={lang} />
               </a>
@@ -859,11 +899,23 @@ function Footer({ lang }: { lang: Language }) {
 /* ---------------------------------- Barra inferior (só telemóvel) ---------------------------------- */
 
 function BottomNav({ lang, view }: { lang: Language; view: View }) {
-  const items: { id: View; label: string; icon: React.ReactNode }[] = [
-    { id: 'home', label: UI_TEXT.nav.home[lang], icon: <Home size={20} aria-hidden="true" /> },
-    { id: 'empanadas', label: UI_TEXT.sections.empanadas[lang], icon: <Flame size={20} aria-hidden="true" /> },
-    { id: 'drinks', label: UI_TEXT.sections.drinks[lang], icon: <Beer size={20} aria-hidden="true" /> },
-    { id: 'menus', label: UI_TEXT.sections.menus[lang], icon: <Utensils size={20} aria-hidden="true" /> },
+  const items: { id: string; href: string; label: string; active: boolean; icon: React.ReactNode }[] = [
+    { id: 'home', href: pathFor('home', lang), label: UI_TEXT.nav.home[lang], active: view === 'home', icon: <Home size={20} aria-hidden="true" /> },
+    {
+      id: 'empanadas',
+      href: pathFor('empanadas', lang),
+      label: UI_TEXT.sections.empanadas[lang],
+      active: view === 'empanadas',
+      icon: <Flame size={20} aria-hidden="true" />,
+    },
+    { id: 'menus', href: pathFor('menus', lang), label: UI_TEXT.sections.menus[lang], active: view === 'menus', icon: <Utensils size={20} aria-hidden="true" /> },
+    {
+      id: 'eventos',
+      href: `${pathFor('home', lang)}#${EVENTS_ID}`,
+      label: UI_TEXT.sections.events[lang],
+      active: false,
+      icon: <PartyPopper size={20} aria-hidden="true" />,
+    },
   ];
   return (
     <nav
@@ -871,25 +923,23 @@ function BottomNav({ lang, view }: { lang: Language; view: View }) {
       className="lg:hidden fixed bottom-0 inset-x-0 z-30 bg-papel/95 backdrop-blur border-t border-linha pb-[env(safe-area-inset-bottom)]"
     >
       <ul className="grid grid-cols-4">
-        {items.map((item) => {
-          const active = view === item.id;
-          return (
-            <li key={item.id}>
-              <a
-                href={pathFor(item.id, lang)}
-                aria-current={active ? 'page' : undefined}
-                className={cn(
-                  'press flex flex-col items-center justify-center gap-1 h-16 text-xs',
-                  active ? 'text-bordeaux font-semibold' : 'text-cinza hover:text-preto font-medium',
-                )}
-              >
-                {item.icon}
-                {item.label}
-              </a>
-            </li>
-          );
-        })}
+        {items.map((item) => (
+          <li key={item.id}>
+            <a
+              href={item.href}
+              aria-current={item.active ? 'page' : undefined}
+              className={cn(
+                'press flex flex-col items-center justify-center gap-1 h-16 text-xs',
+                item.active ? 'text-bordeaux font-semibold' : 'text-cinza hover:text-preto font-medium',
+              )}
+            >
+              {item.icon}
+              {item.label}
+            </a>
+          </li>
+        ))}
       </ul>
     </nav>
   );
 }
+
