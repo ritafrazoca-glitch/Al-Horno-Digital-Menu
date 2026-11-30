@@ -1,3 +1,5 @@
+import { pathFor } from './routes';
+
 export type Language = 'pt' | 'en' | 'es';
 
 export interface Empanada {
@@ -593,13 +595,23 @@ const vegNames = (l: Language) => list(VEG.map((e) => e.name[l]), l === 'en' ? '
 const CLASSIC_N = EMPANADAS.filter((e) => !e.premium).length;
 const PREMIUM_N = EMPANADAS.length - CLASSIC_N;
 
-export const FAQ: { q: { [key in Language]: string }; a: { [key in Language]: string } }[] = [
+/** Ligação dentro de uma resposta: o texto em `text` tem de aparecer tal e qual na resposta. */
+export type FaqLink = { text: { [key in Language]: string }; href: (lang: Language) => string; external?: boolean };
+
+export const FAQ: {
+  q: { [key in Language]: string };
+  a: { [key in Language]: string };
+  links?: FaqLink[];
+}[] = [
   {
     q: {
       pt: "Onde fica o Al'Horno?",
       en: "Where is Al'Horno?",
       es: "¿Dónde está Al'Horno?",
     },
+    links: [
+      { text: { pt: CONTACT.address, en: CONTACT.address, es: CONTACT.address }, href: () => CONTACT.mapsUrl, external: true },
+    ],
     a: {
       pt: `O Al'Horno fica na ${CONTACT.address}.`,
       en: `Al'Horno is at ${CONTACT.address}.`,
@@ -624,6 +636,20 @@ export const FAQ: { q: { [key in Language]: string }; a: { [key in Language]: st
       en: "What empanadas does Al'Horno have?",
       es: "¿Qué empanadas hay en Al'Horno?",
     },
+    links: [
+      {
+        text: {
+          pt: `${EMPANADAS.length} sabores de empanadas argentinas`,
+          en: `${EMPANADAS.length} flavours of Argentinian empanadas`,
+          es: `${EMPANADAS.length} sabores de empanadas argentinas`,
+        },
+        href: (l) => pathFor('empanadas', l),
+      },
+      {
+        text: { pt: 'menus de 3, 6 e 12 empanadas', en: 'combos of 3, 6 and 12 empanadas', es: 'menús de 3, 6 y 12 empanadas' },
+        href: (l) => pathFor('menus', l),
+      },
+    ],
     a: {
       pt: `Temos ${EMPANADAS.length} sabores de empanadas argentinas: ${CLASSIC_N} clássicos e ${PREMIUM_N} premium, com opções de carne, peixe e vegetarianas. Também há menus de 3, 6 e 12 empanadas com bebidas.`,
       en: `We have ${EMPANADAS.length} flavours of Argentinian empanadas: ${CLASSIC_N} classic and ${PREMIUM_N} premium, with meat, fish and vegetarian options. There are also combos of 3, 6 and 12 empanadas with drinks.`,
@@ -636,6 +662,12 @@ export const FAQ: { q: { [key in Language]: string }; a: { [key in Language]: st
       en: 'Are there vegetarian empanadas?',
       es: '¿Hay empanadas vegetarianas?',
     },
+    links: [
+      {
+        text: { pt: 'sabores vegetarianos', en: 'vegetarian flavours', es: 'sabores vegetarianos' },
+        href: (l) => pathFor('empanadas', l),
+      },
+    ],
     a: {
       pt: `Sim, há ${VEG.length} sabores vegetarianos: ${vegNames('pt')}.`,
       en: `Yes, there are ${VEG.length} vegetarian flavours: ${vegNames('en')}.`,
@@ -648,6 +680,9 @@ export const FAQ: { q: { [key in Language]: string }; a: { [key in Language]: st
       en: 'Do you deliver?',
       es: '¿Hacen entregas a domicilio?',
     },
+    links: [
+      { text: { pt: 'Uber Eats', en: 'Uber Eats', es: 'Uber Eats' }, href: () => CONTACT.uberEatsUrl, external: true },
+    ],
     a: {
       pt: `Sim, pelo Uber Eats. Procure a loja "${CONTACT.uberEatsStore}".`,
       en: `Yes, through Uber Eats. Look for the "${CONTACT.uberEatsStore}" store.`,
@@ -660,6 +695,9 @@ export const FAQ: { q: { [key in Language]: string }; a: { [key in Language]: st
       en: 'Do you take orders for parties, events and companies? How do I request a quote?',
       es: '¿Aceptan pedidos para fiestas, eventos y empresas? ¿Cómo pido presupuesto?',
     },
+    links: [
+      { text: { pt: CONTACT.email, en: CONTACT.email, es: CONTACT.email }, href: () => `mailto:${CONTACT.email}` },
+    ],
     a: {
       pt: `Sim. Envie um e-mail para ${CONTACT.email} com a data, o número de pessoas e o local, e enviamos um orçamento sem compromisso.`,
       en: `Yes. Send an email to ${CONTACT.email} with the date, number of guests and location, and we will send you a no-obligation quote.`,
@@ -672,6 +710,12 @@ export const FAQ: { q: { [key in Language]: string }; a: { [key in Language]: st
       en: 'Can I get chimichurri sauce to take away?',
       es: '¿Hay salsa chimichurri para llevar?',
     },
+    links: [
+      {
+        text: { pt: 'molho chimichurri', en: 'chimichurri sauce', es: 'salsa chimichurri' },
+        href: (l) => `${pathFor('empanadas', l)}#chimi-titulo`,
+      },
+    ],
     a: {
       pt: 'Sim, o nosso molho chimichurri, receita da casa, pode ser pedido à parte para levar ou para acompanhar qualquer empanada.',
       en: 'Yes, our house chimichurri sauce can be ordered on the side, to take away or to go with any empanada.',

@@ -8,6 +8,7 @@ import {
   EXTRAS,
   Empanada,
   FAQ,
+  FaqLink,
   FLAVOUR_GROUPS,
   Language,
   MENUS,
@@ -421,6 +422,33 @@ function EventsSection({ lang }: { lang: Language }) {
   );
 }
 
+/** Transforma em ligação a primeira ocorrência de cada texto de `links` dentro da resposta. */
+function withLinks(text: string, links: FaqLink[] | undefined, lang: Language): React.ReactNode {
+  if (!links?.length) return text;
+  const parts: React.ReactNode[] = [];
+  let rest = text;
+  for (const link of links) {
+    const label = link.text[lang];
+    const at = rest.indexOf(label);
+    if (at < 0) continue;
+    parts.push(rest.slice(0, at));
+    parts.push(
+      <a
+        key={label}
+        href={link.href(lang)}
+        {...(link.external ? { target: '_blank', rel: 'noopener noreferrer' } : {})}
+        className="text-preto font-medium underline decoration-bordeaux/40 underline-offset-4 hover:text-bordeaux hover:decoration-bordeaux"
+      >
+        {label}
+        {link.external && <NewWindow lang={lang} />}
+      </a>,
+    );
+    rest = rest.slice(at + label.length);
+  }
+  parts.push(rest);
+  return parts;
+}
+
 /** Perguntas frequentes: <details> funciona sem JavaScript e o texto está sempre no HTML. */
 function FaqSection({ lang }: { lang: Language }) {
   return (
@@ -436,7 +464,7 @@ function FaqSection({ lang }: { lang: Language }) {
                 <h3 className="font-sans text-base sm:text-lg font-semibold text-preto">{item.q[lang]}</h3>
                 <Plus size={20} aria-hidden="true" className="shrink-0 mt-0.5 text-bordeaux transition-transform group-open:rotate-45" />
               </summary>
-              <p className="pb-6 -mt-1 text-cinza leading-relaxed max-w-2xl">{item.a[lang]}</p>
+              <p className="pb-6 -mt-1 text-cinza leading-relaxed max-w-2xl">{withLinks(item.a[lang], item.links, lang)}</p>
             </details>
           ))}
         </div>
