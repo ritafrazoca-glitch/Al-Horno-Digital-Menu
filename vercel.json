@@ -3,6 +3,17 @@
   "trailingSlash": false,
   "redirects": [
     {
+      "source": "/",
+      "has": [
+        {
+          "type": "host",
+          "value": "al-horno-digital-menu.vercel.app"
+        }
+      ],
+      "destination": "https://www.alhorno.pt/",
+      "permanent": true
+    },
+    {
       "source": "/:path*",
       "has": [
         {
