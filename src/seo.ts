@@ -24,9 +24,9 @@ const META: Record<View, { title: L; description: L }> = {
       es: "Al'Horno — Empanadas argentinas en Aldeia da Praia, Sintra",
     },
     description: {
-      pt: `O teu espaço de Empanadas favorito na Aldeia da Praia, em Colares (Sintra). ${N} sabores de empanadas argentinas, menus para partilhar, entregas pelo Uber Eats e encomendas para eventos. Encerra à quarta-feira.`,
-      en: `Your favourite Empanada spot in Aldeia da Praia, Colares (Sintra). ${N} flavours of Argentinian empanadas, combos to share, delivery on Uber Eats and event orders. Closed on Wednesdays.`,
-      es: `Tu lugar de Empanadas favorito en Aldeia da Praia, Colares (Sintra). ${N} sabores de empanadas argentinas, menús para compartir, entregas por Uber Eats y pedidos para eventos. Cerrado los miércoles.`,
+      pt: `O teu espaço de Empanadas favorito, na Aldeia da Praia (Sintra). ${N} sabores de empanadas argentinas, para comer cá, levar ou pedir no Uber Eats.`,
+      en: `Your favourite Empanada spot, in Aldeia da Praia (Sintra). ${N} flavours of Argentinian empanadas, to eat in, take away or order on Uber Eats.`,
+      es: `Tu lugar de Empanadas favorito, en Aldeia da Praia (Sintra). ${N} sabores de empanadas argentinas, para comer aquí, llevar o pedir en Uber Eats.`,
     },
   },
   empanadas: {
