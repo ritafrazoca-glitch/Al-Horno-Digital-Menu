@@ -1,5 +1,5 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
-import { ArrowLeft, ArrowRight, ArrowUpRight, Check, Copy, Flame, Home, PartyPopper, Plus, Search, Utensils, X } from 'lucide-react';
+import { ArrowLeft, ArrowRight, ArrowUpRight, Check, Copy, Flame, Home, Mail, MessageCircle, PartyPopper, Plus, Search, Utensils, X } from 'lucide-react';
 import {
   ALLERGENS,
   CONTACT,
@@ -20,6 +20,7 @@ import {
 } from './data';
 import { DRINKS_ID, EVENTS_ID, View, pathFor } from './routes';
 import { trackEvent } from './analytics';
+import { openWhatsApp } from './whatsapp';
 import { OpenState, openState, openStateText } from './hours';
 import { cn } from './lib/utils';
 
@@ -530,9 +531,22 @@ function EventsSection({ lang }: { lang: Language }) {
           </h2>
           <p className="text-lg leading-relaxed text-cinza mt-5">{UI_TEXT.events.text[lang]}</p>
           <div className="flex flex-wrap items-center gap-x-5 gap-y-3 mt-7">
-            <a href={mailto} onClick={() => trackEvent('Pedir orçamento', { local: 'eventos' })} className={BTN_PRIMARY}>
-              {UI_TEXT.events.cta[lang]}
-              <ArrowRight size={18} aria-hidden="true" />
+            {/* Botão (e não link): o número do WhatsApp não fica no HTML, só é montado no clique */}
+            <button
+              type="button"
+              onClick={() => {
+                trackEvent('Pedir orçamento', { local: 'whatsapp' });
+                openWhatsApp(UI_TEXT.events.whatsappMessage[lang]);
+              }}
+              className={BTN_PRIMARY}
+            >
+              <MessageCircle size={18} aria-hidden="true" />
+              {UI_TEXT.events.whatsapp[lang]}
+              <NewWindow lang={lang} />
+            </button>
+            <a href={mailto} onClick={() => trackEvent('Pedir orçamento', { local: 'eventos' })} className={BTN_SECONDARY}>
+              <Mail size={18} aria-hidden="true" />
+              {UI_TEXT.events.byEmail[lang]}
             </a>
             <button
               type="button"

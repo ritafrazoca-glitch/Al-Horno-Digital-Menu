@@ -582,6 +582,13 @@ export const UI_TEXT = {
       es: 'Fiestas, cumpleaños, empresas o bodas: preparamos horneadas a medida. Indíquenos la fecha, el número de personas y el lugar, y le enviaremos un presupuesto sin compromiso.',
     } as T,
     cta: { pt: 'Pedir orçamento', en: 'Request a quote', es: 'Pedir presupuesto' } as T,
+    whatsapp: { pt: 'Pedir orçamento por WhatsApp', en: 'Request a quote on WhatsApp', es: 'Pedir presupuesto por WhatsApp' } as T,
+    byEmail: { pt: 'Por e-mail', en: 'By email', es: 'Por email' } as T,
+    whatsappMessage: {
+      pt: 'Olá Al\'Horno! Gostava de pedir um orçamento para um evento.\n\nData:\nNúmero de pessoas:\nLocal:\nTipo de evento:',
+      en: 'Hello Al\'Horno! I would like to request a quote for an event.\n\nDate:\nNumber of guests:\nLocation:\nType of event:',
+      es: '¡Hola Al\'Horno! Me gustaría pedir un presupuesto para un evento.\n\nFecha:\nNúmero de personas:\nLugar:\nTipo de evento:',
+    } as T,
     copy: { pt: 'Copiar e-mail', en: 'Copy email', es: 'Copiar email' } as T,
     copied: { pt: 'E-mail copiado!', en: 'Email copied!', es: '¡Email copiado!' } as T,
     subject: {
