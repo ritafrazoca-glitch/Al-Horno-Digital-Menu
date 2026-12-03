@@ -277,6 +277,7 @@ export function buildLlmsTxt(): string {
 - Plus Code: ${CONTACT.plusCode}${CONTACT.geo ? ` (${CONTACT.geo.latitude}, ${CONTACT.geo.longitude})` : ''}
 - Encomendas para eventos: pedido de orçamento por e-mail (${CONTACT.email}), indicando data, número de pessoas e local
 - Cães: permitidos no interior
+- Avaliação no Google: ${CONTACT.googleRating.rating.toLocaleString('pt-PT')} em 5 (${CONTACT.googleRating.count} opiniões, verificado a ${CONTACT.googleRating.checked})
 - Telefone: não há telefone público
 
 ## Páginas

@@ -353,13 +353,36 @@ function HeroComposition({ lang }: { lang: Language }) {
               <NewWindow lang={lang} />
             </a>
           </div>
-          <p className="mt-4 text-sm inline-flex items-center gap-1.5 text-bordeaux font-medium">
-            <span className="w-1.5 h-1.5 rounded-full bg-mostarda" aria-hidden="true" />
-            {UI_TEXT.closed.short[lang]}
-          </p>
+          <div className="mt-5 flex flex-wrap items-center justify-center gap-x-4 gap-y-2 text-sm">
+            <GoogleRating lang={lang} />
+            <p className="inline-flex items-center gap-1.5 text-bordeaux font-medium">
+              <span className="w-1.5 h-1.5 rounded-full bg-mostarda" aria-hidden="true" />
+              {UI_TEXT.closed.short[lang]}
+            </p>
+          </div>
         </div>
       </div>
     </section>
+  );
+}
+
+/** Avaliação no Google com ligação para o perfil (os números estão em CONTACT.googleRating). */
+function GoogleRating({ lang }: { lang: Language }) {
+  const { rating, count } = CONTACT.googleRating;
+  return (
+    <a
+      href={CONTACT.mapsUrl}
+      target="_blank"
+      rel="noopener noreferrer"
+      onClick={() => trackEvent('Google Maps', { local: 'opinioes' })}
+      aria-label={`${UI_TEXT.googleReviews.aria(rating, count)[lang]} ${UI_TEXT.nav.newWindow[lang]}`}
+      className="inline-flex items-center gap-1.5 text-preto font-medium hover:text-bordeaux underline-offset-4 hover:underline"
+    >
+      <span className="text-mostarda tracking-[0.05em]" aria-hidden="true">
+        ★★★★★
+      </span>
+      <span aria-hidden="true">{UI_TEXT.googleReviews.label(rating, count)[lang]}</span>
+    </a>
   );
 }
 

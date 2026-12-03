@@ -448,6 +448,11 @@ export const CONTACT = {
   priceRange: '5–10 €',
   siteUrl: 'https://www.alhorno.pt',
   mapsUrl: 'https://share.google/9OhowbjjeGXKDgI0F',
+  /**
+   * Avaliação no Google (só texto visível; NÃO vai para o JSON-LD, porque o Google não aceita
+   * opiniões marcadas pelo próprio negócio). Atualizar à mão de vez em quando.
+   */
+  googleRating: { rating: 4.9, count: 39, checked: '2026-12-03' },
   instagramHandle: '@al.horno_pt',
   instagramUrl: 'https://www.instagram.com/al.horno_pt/',
   email: 'alhempanadas@gmail.com',
@@ -507,6 +512,18 @@ export const UI_TEXT = {
   soupTitle: { pt: 'Sopa', en: 'Soup', es: 'Sopa' } as T,
   winter: { pt: 'Inverno', en: 'Winter', es: 'Invierno' } as T,
   alsoEyebrow: { pt: 'Para acompanhar', en: 'On the side', es: 'Para acompañar' } as T,
+  googleReviews: {
+    label: (rating: number, count: number): T => ({
+      pt: `${rating.toLocaleString('pt-PT')} no Google · ${count} opiniões`,
+      en: `${rating.toLocaleString('en-GB')} on Google · ${count} reviews`,
+      es: `${rating.toLocaleString('es-ES')} en Google · ${count} opiniones`,
+    }),
+    aria: (rating: number, count: number): T => ({
+      pt: `Avaliação de ${rating.toLocaleString('pt-PT')} em 5 no Google, com ${count} opiniões. Ver no Google Maps`,
+      en: `Rated ${rating.toLocaleString('en-GB')} out of 5 on Google, from ${count} reviews. See on Google Maps`,
+      es: `Valoración de ${rating.toLocaleString('es-ES')} sobre 5 en Google, con ${count} opiniones. Ver en Google Maps`,
+    }),
+  },
   faqTitle: { pt: 'Perguntas frequentes', en: 'Frequently asked questions', es: 'Preguntas frecuentes' } as T,
   menuEyebrow: { pt: 'O menu', en: 'The menu', es: 'El menú' } as T,
   chimichurri: {
