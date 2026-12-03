@@ -30,3 +30,9 @@ if __name__ == '__main__':
         print(name, size)
     square_icon(48).save(os.path.join(ROOT, 'favicon.ico'), sizes=[(16, 16), (32, 32), (48, 48)])
     print('favicon.ico 16/32/48')
+
+    # Logótipo do topo do site: sem fundo e sem margens vazias
+    logo = Image.open(os.path.join(ROOT, 'logo.png')).convert('RGBA')
+    logo = logo.crop(logo.getchannel('A').getbbox())
+    logo.save(os.path.join(ROOT, 'logo-topo.webp'), 'WEBP', quality=90, alpha_quality=100, method=6)
+    print('logo-topo.webp', logo.size)

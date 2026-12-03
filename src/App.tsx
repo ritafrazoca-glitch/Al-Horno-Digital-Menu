@@ -173,9 +173,15 @@ function Header({ lang, view }: { lang: Language; view: View }) {
               <ArrowLeft size={20} aria-hidden="true" />
             </a>
           )}
-          <a href={pathFor('home', lang)} className="flex items-baseline gap-2 rounded-lg py-1">
-            <span className="font-display text-2xl text-bordeaux leading-none">Al'Horno</span>
-            <span className="hidden sm:inline text-[11px] font-semibold uppercase tracking-[0.2em] text-cinza">Empanadas</span>
+          <a href={pathFor('home', lang)} className="flex items-center rounded-lg py-1">
+            <img
+              src="/logo-topo.webp"
+              alt="Al'Horno Empanadas"
+              width={446}
+              height={262}
+              fetchPriority="high"
+              className="h-9 sm:h-10 w-auto"
+            />
           </a>
         </div>
 
