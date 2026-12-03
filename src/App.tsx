@@ -20,6 +20,7 @@ import {
 } from './data';
 import { DRINKS_ID, EVENTS_ID, View, pathFor } from './routes';
 import { trackEvent } from './analytics';
+import { OpenState, openState, openStateText } from './hours';
 import { cn } from './lib/utils';
 
 type Filter = 'all' | 'classicas' | 'premium' | 'veg';
@@ -355,14 +356,36 @@ function HeroComposition({ lang }: { lang: Language }) {
           </div>
           <div className="mt-5 flex flex-wrap items-center justify-center gap-x-4 gap-y-2 text-sm">
             <GoogleRating lang={lang} />
-            <p className="inline-flex items-center gap-1.5 text-bordeaux font-medium">
-              <span className="w-1.5 h-1.5 rounded-full bg-mostarda" aria-hidden="true" />
-              {UI_TEXT.closed.short[lang]}
-            </p>
+            <OpenStatus lang={lang} />
           </div>
         </div>
       </div>
     </section>
+  );
+}
+
+/**
+ * "Aberto agora" / "Hoje estamos fechados", na hora de Lisboa (src/hours.ts).
+ * O HTML estático mostra "Encerra às quartas-feiras"; no browser passa a mostrar o estado
+ * do momento e atualiza-se a cada minuto.
+ */
+function OpenStatus({ lang }: { lang: Language }) {
+  const [state, setState] = useState<OpenState | null>(null);
+  useEffect(() => {
+    const update = () => setState(openState());
+    update();
+    const timer = window.setInterval(update, 60_000);
+    return () => window.clearInterval(timer);
+  }, []);
+  const open = state?.kind === 'open';
+  return (
+    <p className={cn('font-medium text-balance', open ? 'text-[#2F6B2F]' : 'text-bordeaux')}>
+      <span
+        className={cn('inline-block w-2 h-2 rounded-full align-middle mr-1.5 -mt-0.5', open ? 'bg-[#3E8E3E]' : 'bg-mostarda')}
+        aria-hidden="true"
+      />
+      {state ? openStateText(state, lang) : UI_TEXT.closed.short[lang]}
+    </p>
   );
 }
 
