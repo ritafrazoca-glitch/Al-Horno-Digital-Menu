@@ -2,8 +2,31 @@
   "cleanUrls": true,
   "trailingSlash": false,
   "redirects": [
-    { "source": "/bebidas", "destination": "/menus#bebidas", "permanent": true },
-    { "source": "/en/drinks", "destination": "/en/menus#bebidas", "permanent": true },
-    { "source": "/es/bebidas", "destination": "/es/menus#bebidas", "permanent": true }
+    {
+      "source": "/:path*",
+      "has": [
+        {
+          "type": "host",
+          "value": "al-horno-digital-menu.vercel.app"
+        }
+      ],
+      "destination": "https://www.alhorno.pt/:path*",
+      "permanent": true
+    },
+    {
+      "source": "/bebidas",
+      "destination": "/menus#bebidas",
+      "permanent": true
+    },
+    {
+      "source": "/en/drinks",
+      "destination": "/en/menus#bebidas",
+      "permanent": true
+    },
+    {
+      "source": "/es/bebidas",
+      "destination": "/es/menus#bebidas",
+      "permanent": true
+    }
   ]
 }
